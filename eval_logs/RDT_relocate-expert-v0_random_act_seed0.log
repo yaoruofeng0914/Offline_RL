@@ -11,211 +11,211 @@ Attack name: _ratio_0.01_act_1.0_0.3
   dataset = torch.load(dataset_path)
 /home/user/Offline_RL/utils/attack.py:449: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
   new_dataset = torch.load(dataset_path)
-Processing trajectories:   0%|          | 0/10000 [00:00<?, ?it/s]Processing trajectories: 100%|██████████| 10000/10000 [00:00<00:00, 395241.61it/s]Dataset: 50 trajectories
+Processing trajectories:   0%|          | 0/10000 [00:00<?, ?it/s]Processing trajectories: 100%|██████████| 10000/10000 [00:00<00:00, 398914.24it/s]Dataset: 50 trajectories
 
 /home/user/Offline_RL/utils/functions.py:287: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
   dataset = torch.load(dataset_path)
-/home/user/Offline_RL/algos/RDT.py:631: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+/home/user/Offline_RL/algos/RDT.py:637: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
   model.load_state_dict(torch.load(os.path.join(config.checkpoint_dir, model_epoch)), strict=False)
 eval_attack: NSAOP (原有攻击器已禁用)
 eval epoch: 10
-Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:04,  2.00it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.39it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.54it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.62it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.66it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.71it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.75it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.75it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.74it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.74it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.85it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.87it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.79it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.81it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.82it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.82it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.81it/s]Evaluation:  80%|████████  | 8/10 [00:02<00:00,  2.78it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.77it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.79it/s]                                                           --------------------------------------------------
-| eval/                             |            |
-|    2150_normalized_score_mean_att | 0.0451896  |
-|    2150_normalized_score_mean_raw | 0.0451896  |
-|    2150_normalized_score_std_att  | 0.0389186  |
-|    2150_normalized_score_std_raw  | 0.0389186  |
-|    2150_reward_mean_att           | -4.50973   |
-|    2150_reward_mean_raw           | -4.50973   |
-|    2150_reward_std_att            | 1.65027    |
-|    2150_reward_std_raw            | 1.65027    |
-|    4300_normalized_score_mean_att | -0.0028539 |
-|    4300_normalized_score_mean_raw | -0.0028539 |
-|    4300_normalized_score_std_att  | 0.0678993  |
-|    4300_normalized_score_std_raw  | 0.0678993  |
-|    4300_reward_mean_att           | -6.54693   |
-|    4300_reward_mean_raw           | -6.54693   |
-|    4300_reward_std_att            | 2.87914    |
-|    4300_reward_std_raw            | 2.87914    |
---------------------------------------------------
+Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:04,  2.06it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.75it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  3.06it/s]Evaluation:  40%|████      | 4/10 [00:01<00:01,  3.24it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  3.37it/s]Evaluation:  60%|██████    | 6/10 [00:01<00:01,  3.44it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:00,  3.51it/s]Evaluation:  80%|████████  | 8/10 [00:02<00:00,  3.54it/s]Evaluation:  90%|█████████ | 9/10 [00:02<00:00,  3.56it/s]Evaluation: 100%|██████████| 10/10 [00:02<00:00,  3.58it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.95it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.82it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.73it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.74it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.77it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.78it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.79it/s]Evaluation:  80%|████████  | 8/10 [00:02<00:00,  2.77it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.75it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.77it/s]                                                           ---------------------------------------------------
+| eval/                             |             |
+|    2150_normalized_score_mean_att | 0.0424264   |
+|    2150_normalized_score_mean_raw | 0.0424264   |
+|    2150_normalized_score_std_att  | 0.045412    |
+|    2150_normalized_score_std_raw  | 0.045412    |
+|    2150_reward_mean_att           | -4.6269     |
+|    2150_reward_mean_raw           | -4.6269     |
+|    2150_reward_std_att            | 1.92561     |
+|    2150_reward_std_raw            | 1.92561     |
+|    4300_normalized_score_mean_att | -0.00249478 |
+|    4300_normalized_score_mean_raw | -0.00249478 |
+|    4300_normalized_score_std_att  | 0.0675967   |
+|    4300_normalized_score_std_raw  | 0.0675967   |
+|    4300_reward_mean_att           | -6.5317     |
+|    4300_reward_mean_raw           | -6.5317     |
+|    4300_reward_std_att            | 2.86631     |
+|    4300_reward_std_raw            | 2.86631     |
+---------------------------------------------------
 eval epoch: 20
-Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.83it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.76it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.76it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.75it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.67it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.70it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.62it/s]Evaluation:  80%|████████  | 8/10 [00:02<00:00,  2.68it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.66it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.68it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.59it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.73it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.75it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.73it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.77it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.77it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.79it/s]Evaluation:  80%|████████  | 8/10 [00:02<00:00,  2.73it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.71it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.73it/s]                                                           ------------------------------------------------
+Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.73it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.76it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.78it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.77it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.65it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.63it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.56it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.63it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.66it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.71it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.41it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.64it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.70it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.66it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.73it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.76it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.77it/s]Evaluation:  80%|████████  | 8/10 [00:02<00:00,  2.69it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.69it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.71it/s]                                                           ------------------------------------------------
 | eval/                             |          |
-|    2150_normalized_score_mean_att | 0.54543  |
-|    2150_normalized_score_mean_raw | 0.54543  |
-|    2150_normalized_score_std_att  | 0.866076 |
-|    2150_normalized_score_std_raw  | 0.866076 |
-|    2150_reward_mean_att           | 16.702   |
-|    2150_reward_mean_raw           | 16.702   |
-|    2150_reward_std_att            | 36.7242  |
-|    2150_reward_std_raw            | 36.7242  |
-|    4300_normalized_score_mean_att | 4.8315   |
-|    4300_normalized_score_mean_raw | 4.8315   |
-|    4300_normalized_score_std_att  | 10.2978  |
-|    4300_normalized_score_std_raw  | 10.2978  |
-|    4300_reward_mean_att           | 198.444  |
-|    4300_reward_mean_raw           | 198.444  |
-|    4300_reward_std_att            | 436.658  |
-|    4300_reward_std_raw            | 436.658  |
+|    2150_normalized_score_mean_att | 2.09316  |
+|    2150_normalized_score_mean_raw | 2.09316  |
+|    2150_normalized_score_std_att  | 5.3292   |
+|    2150_normalized_score_std_raw  | 5.3292   |
+|    2150_reward_mean_att           | 82.3304  |
+|    2150_reward_mean_raw           | 82.3304  |
+|    2150_reward_std_att            | 225.974  |
+|    2150_reward_std_raw            | 225.974  |
+|    4300_normalized_score_mean_att | 2.68109  |
+|    4300_normalized_score_mean_raw | 2.68109  |
+|    4300_normalized_score_std_att  | 6.82141  |
+|    4300_normalized_score_std_raw  | 6.82141  |
+|    4300_reward_mean_att           | 107.26   |
+|    4300_reward_mean_raw           | 107.26   |
+|    4300_reward_std_att            | 289.249  |
+|    4300_reward_std_raw            | 289.249  |
 ------------------------------------------------
 eval epoch: 30
-Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.76it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.77it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.61it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.50it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:02,  2.48it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.57it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.58it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.62it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.65it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.64it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.80it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.59it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.61it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.62it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.65it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.70it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.88it/s]Evaluation:  80%|████████  | 8/10 [00:02<00:00,  2.90it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  3.05it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  3.16it/s]                                                           ------------------------------------------------
+Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.79it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.78it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.57it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.49it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:02,  2.47it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.58it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.60it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.65it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.69it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.67it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.76it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.53it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.58it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.64it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.69it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.71it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.68it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.59it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.66it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.72it/s]                                                           ------------------------------------------------
 | eval/                             |          |
-|    2150_normalized_score_mean_att | 7.95146  |
-|    2150_normalized_score_mean_raw | 7.95146  |
-|    2150_normalized_score_std_att  | 8.04659  |
-|    2150_normalized_score_std_raw  | 8.04659  |
-|    2150_reward_mean_att           | 330.74   |
-|    2150_reward_mean_raw           | 330.74   |
-|    2150_reward_std_att            | 341.2    |
-|    2150_reward_std_raw            | 341.2    |
-|    4300_normalized_score_mean_att | 25.0116  |
-|    4300_normalized_score_mean_raw | 25.0116  |
-|    4300_normalized_score_std_att  | 37.0887  |
-|    4300_normalized_score_std_raw  | 37.0887  |
-|    4300_reward_mean_att           | 1054.14  |
-|    4300_reward_mean_raw           | 1054.14  |
-|    4300_reward_std_att            | 1572.67  |
-|    4300_reward_std_raw            | 1572.67  |
+|    2150_normalized_score_mean_att | 7.83588  |
+|    2150_normalized_score_mean_raw | 7.83588  |
+|    2150_normalized_score_std_att  | 7.62692  |
+|    2150_normalized_score_std_raw  | 7.62692  |
+|    2150_reward_mean_att           | 325.839  |
+|    2150_reward_mean_raw           | 325.839  |
+|    2150_reward_std_att            | 323.404  |
+|    2150_reward_std_raw            | 323.404  |
+|    4300_normalized_score_mean_att | 27.4898  |
+|    4300_normalized_score_mean_raw | 27.4898  |
+|    4300_normalized_score_std_att  | 38.6722  |
+|    4300_normalized_score_std_raw  | 38.6722  |
+|    4300_reward_mean_att           | 1159.23  |
+|    4300_reward_mean_raw           | 1159.23  |
+|    4300_reward_std_att            | 1639.82  |
+|    4300_reward_std_raw            | 1639.82  |
 ------------------------------------------------
 eval epoch: 40
-Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:02,  3.54it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  3.38it/s]Evaluation:  30%|███       | 3/10 [00:00<00:02,  3.21it/s]Evaluation:  40%|████      | 4/10 [00:01<00:01,  3.23it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  3.25it/s]Evaluation:  60%|██████    | 6/10 [00:01<00:01,  3.10it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.76it/s]Evaluation:  80%|████████  | 8/10 [00:02<00:00,  2.68it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.71it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.69it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.66it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.46it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.55it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.62it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.51it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.57it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.62it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.62it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.62it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.51it/s]                                                           ------------------------------------------------
+Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.69it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.58it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.50it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.54it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.60it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.57it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.46it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.50it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.58it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.58it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.71it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.49it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.64it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.69it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.58it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.65it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.69it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.62it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.63it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.49it/s]                                                           ------------------------------------------------
 | eval/                             |          |
-|    2150_normalized_score_mean_att | 38.2745  |
-|    2150_normalized_score_mean_raw | 38.2745  |
-|    2150_normalized_score_std_att  | 36.5717  |
-|    2150_normalized_score_std_raw  | 36.5717  |
-|    2150_reward_mean_att           | 1616.53  |
-|    2150_reward_mean_raw           | 1616.53  |
-|    2150_reward_std_att            | 1550.75  |
-|    2150_reward_std_raw            | 1550.75  |
-|    4300_normalized_score_mean_att | 20.713   |
-|    4300_normalized_score_mean_raw | 20.713   |
-|    4300_normalized_score_std_att  | 27.396   |
-|    4300_normalized_score_std_raw  | 27.396   |
-|    4300_reward_mean_att           | 871.868  |
-|    4300_reward_mean_raw           | 871.868  |
-|    4300_reward_std_att            | 1161.67  |
-|    4300_reward_std_raw            | 1161.67  |
+|    2150_normalized_score_mean_att | 36.4452  |
+|    2150_normalized_score_mean_raw | 36.4452  |
+|    2150_normalized_score_std_att  | 37.211   |
+|    2150_normalized_score_std_raw  | 37.211   |
+|    2150_reward_mean_att           | 1538.96  |
+|    2150_reward_mean_raw           | 1538.96  |
+|    2150_reward_std_att            | 1577.86  |
+|    2150_reward_std_raw            | 1577.86  |
+|    4300_normalized_score_mean_att | 22.1414  |
+|    4300_normalized_score_mean_raw | 22.1414  |
+|    4300_normalized_score_std_att  | 27.9087  |
+|    4300_normalized_score_std_raw  | 27.9087  |
+|    4300_reward_mean_att           | 932.438  |
+|    4300_reward_mean_raw           | 932.438  |
+|    4300_reward_std_att            | 1183.41  |
+|    4300_reward_std_raw            | 1183.41  |
 ------------------------------------------------
 eval epoch: 50
-Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.72it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.67it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.50it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.45it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.44it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.42it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.49it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.45it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.42it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.52it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.33it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.60it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.52it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.42it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.42it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.39it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.51it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.49it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.43it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.51it/s]                                                           ------------------------------------------------
+Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.64it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.70it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.52it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.47it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.45it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.42it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.51it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.46it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.43it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.52it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.35it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.63it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.56it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.44it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.44it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.41it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.53it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.54it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.49it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.55it/s]                                                           ------------------------------------------------
 | eval/                             |          |
-|    2150_normalized_score_mean_att | 47.0214  |
-|    2150_normalized_score_mean_raw | 47.0214  |
-|    2150_normalized_score_std_att  | 36.1098  |
-|    2150_normalized_score_std_raw  | 36.1098  |
-|    2150_reward_mean_att           | 1987.43  |
-|    2150_reward_mean_raw           | 1987.43  |
-|    2150_reward_std_att            | 1531.16  |
-|    2150_reward_std_raw            | 1531.16  |
-|    4300_normalized_score_mean_att | 63.0182  |
-|    4300_normalized_score_mean_raw | 63.0182  |
-|    4300_normalized_score_std_att  | 48.704   |
-|    4300_normalized_score_std_raw  | 48.704   |
-|    4300_reward_mean_att           | 2665.74  |
-|    4300_reward_mean_raw           | 2665.74  |
-|    4300_reward_std_att            | 2065.2   |
-|    4300_reward_std_raw            | 2065.2   |
+|    2150_normalized_score_mean_att | 45.6105  |
+|    2150_normalized_score_mean_raw | 45.6105  |
+|    2150_normalized_score_std_att  | 34.9778  |
+|    2150_normalized_score_std_raw  | 34.9778  |
+|    2150_reward_mean_att           | 1927.6   |
+|    2150_reward_mean_raw           | 1927.6   |
+|    2150_reward_std_att            | 1483.16  |
+|    2150_reward_std_raw            | 1483.16  |
+|    4300_normalized_score_mean_att | 62.7189  |
+|    4300_normalized_score_mean_raw | 62.7189  |
+|    4300_normalized_score_std_att  | 48.4873  |
+|    4300_normalized_score_std_raw  | 48.4873  |
+|    4300_reward_mean_att           | 2653.05  |
+|    4300_reward_mean_raw           | 2653.05  |
+|    4300_reward_std_att            | 2056.01  |
+|    4300_reward_std_raw            | 2056.01  |
 ------------------------------------------------
 eval epoch: 60
-Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.72it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.49it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.53it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.46it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.46it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.41it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.40it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.40it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.40it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.40it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.49it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.46it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.39it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.50it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.45it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.45it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.53it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.48it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.45it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.44it/s]                                                           ------------------------------------------------
+Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.41it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.39it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.44it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.40it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.44it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.40it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.40it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.40it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.43it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.45it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.52it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.46it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.37it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.49it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.43it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.41it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.51it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.47it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.45it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.45it/s]                                                           ------------------------------------------------
 | eval/                             |          |
-|    2150_normalized_score_mean_att | 62.3545  |
-|    2150_normalized_score_mean_raw | 62.3545  |
-|    2150_normalized_score_std_att  | 32.43    |
-|    2150_normalized_score_std_raw  | 32.43    |
-|    2150_reward_mean_att           | 2637.6   |
-|    2150_reward_mean_raw           | 2637.6   |
-|    2150_reward_std_att            | 1375.13  |
-|    2150_reward_std_raw            | 1375.13  |
-|    4300_normalized_score_mean_att | 68.2839  |
-|    4300_normalized_score_mean_raw | 68.2839  |
-|    4300_normalized_score_std_att  | 28.4266  |
-|    4300_normalized_score_std_raw  | 28.4266  |
-|    4300_reward_mean_att           | 2889.02  |
-|    4300_reward_mean_raw           | 2889.02  |
-|    4300_reward_std_att            | 1205.37  |
-|    4300_reward_std_raw            | 1205.37  |
+|    2150_normalized_score_mean_att | 62.1376  |
+|    2150_normalized_score_mean_raw | 62.1376  |
+|    2150_normalized_score_std_att  | 33.434   |
+|    2150_normalized_score_std_raw  | 33.434   |
+|    2150_reward_mean_att           | 2628.4   |
+|    2150_reward_mean_raw           | 2628.4   |
+|    2150_reward_std_att            | 1417.7   |
+|    2150_reward_std_raw            | 1417.7   |
+|    4300_normalized_score_mean_att | 71.4362  |
+|    4300_normalized_score_mean_raw | 71.4362  |
+|    4300_normalized_score_std_att  | 23.4601  |
+|    4300_normalized_score_std_raw  | 23.4601  |
+|    4300_reward_mean_att           | 3022.69  |
+|    4300_reward_mean_raw           | 3022.69  |
+|    4300_reward_std_att            | 994.779  |
+|    4300_reward_std_raw            | 994.779  |
 ------------------------------------------------
 eval epoch: 70
-Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.33it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.55it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.47it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.42it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.42it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.39it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.40it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.39it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.39it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.47it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.32it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.55it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.47it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.42it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.45it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.42it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.50it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.47it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.44it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.42it/s]                                                           ------------------------------------------------
+Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.35it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.57it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.49it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.41it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.40it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.35it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.37it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.36it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.37it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.43it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.32it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.49it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.44it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.38it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.43it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.50it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.63it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.65it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.62it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.58it/s]                                                           ------------------------------------------------
 | eval/                             |          |
-|    2150_normalized_score_mean_att | 55.6933  |
-|    2150_normalized_score_mean_raw | 55.6933  |
-|    2150_normalized_score_std_att  | 28.7715  |
-|    2150_normalized_score_std_raw  | 28.7715  |
-|    2150_reward_mean_att           | 2355.14  |
-|    2150_reward_mean_raw           | 2355.14  |
-|    2150_reward_std_att            | 1220     |
-|    2150_reward_std_raw            | 1220     |
-|    4300_normalized_score_mean_att | 68.3177  |
-|    4300_normalized_score_mean_raw | 68.3177  |
-|    4300_normalized_score_std_att  | 35.8883  |
-|    4300_normalized_score_std_raw  | 35.8883  |
-|    4300_reward_mean_att           | 2890.45  |
-|    4300_reward_mean_raw           | 2890.45  |
-|    4300_reward_std_att            | 1521.77  |
-|    4300_reward_std_raw            | 1521.77  |
+|    2150_normalized_score_mean_att | 56.3247  |
+|    2150_normalized_score_mean_raw | 56.3247  |
+|    2150_normalized_score_std_att  | 28.7628  |
+|    2150_normalized_score_std_raw  | 28.7628  |
+|    2150_reward_mean_att           | 2381.91  |
+|    2150_reward_mean_raw           | 2381.91  |
+|    2150_reward_std_att            | 1219.63  |
+|    2150_reward_std_raw            | 1219.63  |
+|    4300_normalized_score_mean_att | 71.9495  |
+|    4300_normalized_score_mean_raw | 71.9495  |
+|    4300_normalized_score_std_att  | 35.5206  |
+|    4300_normalized_score_std_raw  | 35.5206  |
+|    4300_reward_mean_att           | 3044.45  |
+|    4300_reward_mean_raw           | 3044.45  |
+|    4300_reward_std_att            | 1506.18  |
+|    4300_reward_std_raw            | 1506.18  |
 ------------------------------------------------
 eval epoch: 80
-Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.38it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.45it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.44it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.46it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.56it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.47it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.44it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.51it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.45it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.53it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.43it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.43it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.54it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.50it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.45it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.44it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.41it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.40it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.38it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.49it/s]                                                           ------------------------------------------------
+Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.66it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.78it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.72it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.69it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.85it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.78it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.67it/s]Evaluation:  80%|████████  | 8/10 [00:02<00:00,  2.69it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.56it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.63it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.35it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.36it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.53it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.49it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.43it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.42it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.40it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.38it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.34it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.46it/s]                                                           ------------------------------------------------
 | eval/                             |          |
-|    2150_normalized_score_mean_att | 64.3691  |
-|    2150_normalized_score_mean_raw | 64.3691  |
-|    2150_normalized_score_std_att  | 35.3957  |
-|    2150_normalized_score_std_raw  | 35.3957  |
-|    2150_reward_mean_att           | 2723.02  |
-|    2150_reward_mean_raw           | 2723.02  |
-|    2150_reward_std_att            | 1500.89  |
-|    2150_reward_std_raw            | 1500.89  |
-|    4300_normalized_score_mean_att | 59.1066  |
-|    4300_normalized_score_mean_raw | 59.1066  |
-|    4300_normalized_score_std_att  | 40.5254  |
-|    4300_normalized_score_std_raw  | 40.5254  |
-|    4300_reward_mean_att           | 2499.87  |
-|    4300_reward_mean_raw           | 2499.87  |
-|    4300_reward_std_att            | 1718.4   |
-|    4300_reward_std_raw            | 1718.4   |
+|    2150_normalized_score_mean_att | 62.0478  |
+|    2150_normalized_score_mean_raw | 62.0478  |
+|    2150_normalized_score_std_att  | 35.5656  |
+|    2150_normalized_score_std_raw  | 35.5656  |
+|    2150_reward_mean_att           | 2624.59  |
+|    2150_reward_mean_raw           | 2624.59  |
+|    2150_reward_std_att            | 1508.09  |
+|    2150_reward_std_raw            | 1508.09  |
+|    4300_normalized_score_mean_att | 55.2683  |
+|    4300_normalized_score_mean_raw | 55.2683  |
+|    4300_normalized_score_std_att  | 42.5812  |
+|    4300_normalized_score_std_raw  | 42.5812  |
+|    4300_reward_mean_att           | 2337.12  |
+|    4300_reward_mean_raw           | 2337.12  |
+|    4300_reward_std_att            | 1805.57  |
+|    4300_reward_std_raw            | 1805.57  |
 ------------------------------------------------
 eval epoch: 90
-Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.39it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.55it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.65it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.53it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:02,  2.47it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.43it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.53it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.60it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.54it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.47it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.49it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.38it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.55it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.43it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.54it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.64it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.58it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.53it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.50it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.57it/s]                                                           ------------------------------------------------
+Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.38it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.53it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.64it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.52it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.45it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.41it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.52it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.57it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.49it/s]Evaluation: 100%|██████████| 10/10 [00:04<00:00,  2.43it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.42it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.38it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.55it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.44it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.57it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.62it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.56it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.49it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.47it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.54it/s]                                                           ------------------------------------------------
 | eval/                             |          |
-|    2150_normalized_score_mean_att | 48.5396  |
-|    2150_normalized_score_mean_raw | 48.5396  |
-|    2150_normalized_score_std_att  | 37.1768  |
-|    2150_normalized_score_std_raw  | 37.1768  |
-|    2150_reward_mean_att           | 2051.8   |
-|    2150_reward_mean_raw           | 2051.8   |
-|    2150_reward_std_att            | 1576.41  |
-|    2150_reward_std_raw            | 1576.41  |
-|    4300_normalized_score_mean_att | 42.7207  |
-|    4300_normalized_score_mean_raw | 42.7207  |
-|    4300_normalized_score_std_att  | 38.0058  |
-|    4300_normalized_score_std_raw  | 38.0058  |
-|    4300_reward_mean_att           | 1805.06  |
-|    4300_reward_mean_raw           | 1805.06  |
-|    4300_reward_std_att            | 1611.56  |
-|    4300_reward_std_raw            | 1611.56  |
+|    2150_normalized_score_mean_att | 47.7218  |
+|    2150_normalized_score_mean_raw | 47.7218  |
+|    2150_normalized_score_std_att  | 37.6583  |
+|    2150_normalized_score_std_raw  | 37.6583  |
+|    2150_reward_mean_att           | 2017.12  |
+|    2150_reward_mean_raw           | 2017.12  |
+|    2150_reward_std_att            | 1596.83  |
+|    2150_reward_std_raw            | 1596.83  |
+|    4300_normalized_score_mean_att | 46.1989  |
+|    4300_normalized_score_mean_raw | 46.1989  |
+|    4300_normalized_score_std_att  | 37.7083  |
+|    4300_normalized_score_std_raw  | 37.7083  |
+|    4300_reward_mean_att           | 1952.55  |
+|    4300_reward_mean_raw           | 1952.55  |
+|    4300_reward_std_att            | 1598.95  |
+|    4300_reward_std_raw            | 1598.95  |
 ------------------------------------------------
 eval epoch: 100
-Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.72it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.59it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.57it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.48it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.45it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.47it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.56it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.54it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.61it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.65it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.46it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.68it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.74it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.57it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:01,  2.51it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.57it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.52it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.47it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.43it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.54it/s]                                                           ------------------------------------------------
+Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.79it/s]Evaluation:  20%|██        | 2/10 [00:00<00:03,  2.58it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.55it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.47it/s]Evaluation:  50%|█████     | 5/10 [00:02<00:02,  2.42it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.45it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.55it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.56it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.63it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.68it/s]                                                           Evaluation:   0%|          | 0/10 [00:00<?, ?it/s]Evaluation:  10%|█         | 1/10 [00:00<00:03,  2.43it/s]Evaluation:  20%|██        | 2/10 [00:00<00:02,  2.70it/s]Evaluation:  30%|███       | 3/10 [00:01<00:02,  2.75it/s]Evaluation:  40%|████      | 4/10 [00:01<00:02,  2.57it/s]Evaluation:  50%|█████     | 5/10 [00:01<00:02,  2.50it/s]Evaluation:  60%|██████    | 6/10 [00:02<00:01,  2.58it/s]Evaluation:  70%|███████   | 7/10 [00:02<00:01,  2.54it/s]Evaluation:  80%|████████  | 8/10 [00:03<00:00,  2.49it/s]Evaluation:  90%|█████████ | 9/10 [00:03<00:00,  2.45it/s]Evaluation: 100%|██████████| 10/10 [00:03<00:00,  2.55it/s]                                                           ------------------------------------------------
 | eval/                             |          |
-|    2150_normalized_score_mean_att | 49.389   |
-|    2150_normalized_score_mean_raw | 49.389   |
-|    2150_normalized_score_std_att  | 38.9866  |
-|    2150_normalized_score_std_raw  | 38.9866  |
-|    2150_reward_mean_att           | 2087.82  |
-|    2150_reward_mean_raw           | 2087.82  |
-|    2150_reward_std_att            | 1653.15  |
-|    2150_reward_std_raw            | 1653.15  |
-|    4300_normalized_score_mean_att | 38.3839  |
-|    4300_normalized_score_mean_raw | 38.3839  |
-|    4300_normalized_score_std_att  | 36.3267  |
-|    4300_normalized_score_std_raw  | 36.3267  |
-|    4300_reward_mean_att           | 1621.17  |
-|    4300_reward_mean_raw           | 1621.17  |
-|    4300_reward_std_att            | 1540.36  |
-|    4300_reward_std_raw            | 1540.36  |
+|    2150_normalized_score_mean_att | 49.6046  |
+|    2150_normalized_score_mean_raw | 49.6046  |
+|    2150_normalized_score_std_att  | 39.0351  |
+|    2150_normalized_score_std_raw  | 39.0351  |
+|    2150_reward_mean_att           | 2096.96  |
+|    2150_reward_mean_raw           | 2096.96  |
+|    2150_reward_std_att            | 1655.21  |
+|    2150_reward_std_raw            | 1655.21  |
+|    4300_normalized_score_mean_att | 39.5599  |
+|    4300_normalized_score_mean_raw | 39.5599  |
+|    4300_normalized_score_std_att  | 37.7767  |
+|    4300_normalized_score_std_raw  | 37.7767  |
+|    4300_reward_mean_att           | 1671.03  |
+|    4300_reward_mean_raw           | 1671.03  |
+|    4300_reward_std_att            | 1601.85  |
+|    4300_reward_std_raw            | 1601.85  |
 ------------------------------------------------
 

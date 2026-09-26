@@ -22,8 +22,9 @@ TAGS=(
 )
 
 SEEDS=(
-0
+#0
 #1
+2026
 )
 
 LOG_DIR="full_logs_udt"          # 改为                                               UDT 日志目录
@@ -77,7 +78,7 @@ for ENV in "${ENVS[@]}"; do
                     --save_model True \
                     --use_udt True \
                     --use_uncertainty_weighting True\
-                    --use_gating True\
+                    --use_gating False\
                     > "$LOG_FILE" 2>&1 &
 
                 let current_batch++
