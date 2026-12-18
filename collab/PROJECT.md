@@ -10,10 +10,10 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | 从 GitHub 原版建立独立开发工作区，等待本地核验 |
+| 当前阶段 | 已从 GitHub 原版建立独立开发工作区并完成本地核验 |
 | 当前任务 | [BASE-001](TASKS.md) |
-| 当前状态 | `READY` |
-| 最近完成 | 已建立 [dev](https://github.com/yaoruofeng0914/Offline_RL/tree/dev)。初始提交与 main 均为 [a946e00](https://github.com/yaoruofeng0914/Offline_RL/commit/a946e0029de2aa1ec1947f760b8ab2a78afad974)，GitHub 比较结果为 0 个文件差异 |
+| 当前状态 | `REPORTED` |
+| 最近完成 | 已建立 [dev](https://github.com/yaoruofeng0914/Offline_RL/tree/dev)。初始提交与 main 均为 [a946e00](https://github.com/yaoruofeng0914/Offline_RL/commit/a946e0029de2aa1ec1947f760b8ab2a78afad974)，GitHub 比较结果为 0 个文件差异。本地 dev 工作区干净，3,011 个普通文件、4 个嵌套仓库引用和九个算法入口核验通过 |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端已有原工程，远端地址匹配。协作通过 GitHub 连接器完成，未在原工程拉取或推送 |
 | 代码基线 | 固定使用 GitHub 原版 `a946e0029de2aa1ec1947f760b8ab2a78afad974`。main 保留原版，dev 用于逐项开发，codex-sync 只同步协作记录 |
@@ -23,7 +23,7 @@
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
 | 验证范围 | 已检查依赖安装元数据及模块可发现性。未验证数据内容、权重匹配、仿真运行或完整训练评估流程 |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 实验端使用本地已有提交建立独立 Git 工作区，验证提交号、文件树及清洁状态。核验后等待用户指定第一项改动 |
+| 下一步 | 研究端核对 BASE-001 回执，等待用户指定第一项改动 |
 | 当前边界 | 本次只建立基线。保留既有文件和历史，不修改算法或脚本，不上传大文件，不运行训练或评估 |
 
 ## 协作方式
