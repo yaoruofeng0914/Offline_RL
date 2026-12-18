@@ -1,34 +1,40 @@
 # 当前任务
 
-## BASE-001 · 从 GitHub 原版建立独立开发工作区
+## EVAL-001 · 同步评估开关修复并做 CPU 小测试
 
-**目标** 实验端从指定的 GitHub 提交检出一份干净的原版代码，保留旧工程和本地实验资产。此任务只建立和验证开发起点。
+**状态** `READY`。先按 [AGENTS.md](AGENTS.md) 读取同一提交的四份文档并查重。以 [PROJECT.md](PROJECT.md) 和 [LOG.md](LOG.md) 的最新状态为准。已有同版本回执则停止。
 
-| 基线 | 期望值 |
+研究端已在 [dev 提交 a09b141](https://github.com/yaoruofeng0914/Offline_RL/commit/a09b14119f6735852a6a3605031d10f3e65227ba) 完成修改。实验端只同步该提交并复测，保留原工程、main 和本地实验文件。不要重复改代码、另建代码提交、安装依赖、加载权重或数据集、训练或运行正式评估。
+
+| 核对项 | 期望值 |
 | --- | --- |
 | 仓库 | `yaoruofeng0914/Offline_RL` |
-| GitHub 分支 | `main` 和 `dev` |
-| 固定提交 | `a946e0029de2aa1ec1947f760b8ab2a78afad974` |
-| Git 树 | `46106f2f597e1b084431094a081bb4962d17f5bb` |
-| 原版跟踪条目 | 3011 个普通文件，4 个嵌套仓库引用（gitlink） |
+| 分支和独立工作区 | `dev`，`Offline_RL-dev` |
+| 原版父提交 | `a946e0029de2aa1ec1947f760b8ab2a78afad974` |
+| 目标提交 | `a09b14119f6735852a6a3605031d10f3e65227ba` |
+| 目标树 | `ff2ee9716d1dcbc10b9e90c4b42a1cc874a51cc8` |
+| `utils/dt_functions.py` | `19fa18b1e3d432620136f086bf14039adbee485f` |
+| `utils/dt_functions_UDT.py` | `3c8bf0e5ec39066fdbd6efcccec47c7e519e8301` |
+| `tests/test_eval_attack.py` | `0f4712e78228f2b5d0ee31a7192e5162bdc1956a` |
 
-### 操作
+### 1. 只同步这一次改动
 
-1. 用户发起后按 [同步约定](AGENTS.md) 查重，通过连接器在同一提交读取四份协作文档。确认 `BASE-001` 为 `READY`。核对 GitHub 的 main 与 dev 均指向上表提交。协作分支只接收回执。
-2. 在 Stage 0 已核实的原工程中，只读检查仓库身份、当前 HEAD、目标提交和树、本地分支、已有工作区及磁盘空间。用不刷新索引的方式在本地比较原工程操作前后的 HEAD、工作区与暂存区状态。不要把文件清单或内容发到 GitHub。
-3. 目标为与原目录同级的 `Offline_RL-dev`。新建独立 Git worktree，使用本地已存在的固定提交。只允许创建独立工作区及所需 Git 元数据和本地分支。示例在原仓库根目录执行，`dst` 必须事先解析为未占用的目标目录。
+- 通过连接器确认远端 dev 指向目标，父提交和三项差异与表格一致。确认学校端原工程状态，独立工作区属于同一仓库、本地分支为 dev，工作区与索引干净。HEAD 已是目标就直接复测。若为上表父提交则只允许快进。其他状态保留现场并报告。
+- 在独立工作区优先使用已有目标对象，缺失时可执行 `GIT_TERMINAL_PROMPT=0 git fetch --no-tags --no-recurse-submodules origin refs/heads/dev`。核对目标提交、父提交、树和三项变更后，用 `git -c submodule.recurse=false merge --ff-only a09b14119f6735852a6a3605031d10f3e65227ba`。不拉取其他分支，不切换原工程，不推送代码。
+- 若终端 Git 无法直连，允许通过连接器按目标提交读取表中三份文件及 Git 提交元数据。按原字节核对三个 blob，两个已有源码文件末尾都没有换行。使用临时索引，依次用 `git read-tree` 读取父提交的树，再用 `git update-index --add --cacheinfo`（文件模式均为 `100644`）和 `git write-tree` 生成并核对目标树。只在临时索引操作时指定 `GIT_INDEX_FILE`。可用 `git hash-object` 存入已核对的原始对象。此提交未签名，author 和 committer 使用元数据中的原始身份、Unix 秒和 `+0800`，提交消息末尾无换行。按标准 Git 格式核对 commit 哈希，完全匹配后才导入原提交并快进。不要将身份信息写入回执。任一哈希不符则停止，不制造替代提交，不覆盖工作区。
+
+### 2. 小范围调试
+
+在独立工作区根目录、已有 `offline_rl` 环境中运行。测试仅使用 CPU、单步模拟环境和合成输入。
 
 ```bash
-base=a946e0029de2aa1ec1947f760b8ab2a78afad974
-dst="$(dirname "$(git rev-parse --show-toplevel)")/Offline_RL-dev"
-git -c submodule.recurse=false worktree add -b dev "$dst" "$base"
+MPLBACKEND=Agg python -B -m unittest discover -s tests -p 'test_eval_attack.py' -v
 ```
 
-- 仅在目标路径不存在（包括符号链接）且本地 dev 未占用时使用上述新建命令。若该独立工作区已存在且属于同仓库、本地 dev、固定提交及干净状态，直接核验复用。若本地 dev 已指向正确提交且没有工作区使用它，可省去 `-b` 并用已有 dev 作为检出目标。其他占用、权限或版本冲突应保留现场并反馈，不覆盖、不强制切换。若写入需授权，只能通过正常流程申请本次操作的权限。
-- 不从原工程复制未提交文件，不对原工作区做 checkout、reset、restore、clean、stash、暂存或提交。无需 fetch 或 pull，不初始化嵌套仓库，不复制或链接本地数据集、权重、缓存、仿真资源和实验产物。原提交本就跟踪的文件随检出保留，不另行上传。
+- 预期运行 5 个测试方法，全部通过且没有跳过。每个方法覆盖 DT/RDT 共用模块与 UDT 模块的 obs、act、rew，共 30 个组合。零测试或单纯导入成功不算通过。
+- 关闭评估攻击后，即使指定 NSAOP 或传入外部攻击器，观测、执行动作和奖励均保持干净。开启时只扰动指定分量，原始环境回报始终为 1。测试固定首次触发，避免因随机未触发而误判。
+- 运行后核对目标 HEAD、树、独立工作区与索引干净，原工程工作区和暂存状态未变。若失败，记录脱敏原因，保留现场，不自行扩大修改范围。
 
-### 验收与回执
+### 3. 回执后停止
 
-- 在新工作区核对 `git rev-parse HEAD`、`git rev-parse HEAD^{tree}`、`git branch --show-current`、`git status --porcelain=v1 --untracked-files=all` 和 `git diff --quiet HEAD --`。核对工作树和索引无改动、无未跟踪文件，文件实际完整检出，核对九个算法入口。按原提交核对 4 个 gitlink 的指针，不对其内部内容作运行验证。
-- 核对旧工程工作区状态与之前一致。只通过连接器更新 `codex-sync` 的 [项目进度](PROJECT.md) 和 [反馈日志](LOG.md)。同一提交中写入 UTC 时间、任务编号、读取提交、任务文件对象 ID、代码 HEAD、树、分支、清洁状态、旧工程保护结果及未核实项。只提交脱敏摘要，完整通过记 `REPORTED`，受阻记 `BLOCKED`。回读远端后停止。
-- 不修改源码、配置、依赖和历史，不推送本地代码或大文件，不运行实验，不进行第一项功能修改。
+只通过连接器更新 `codex-sync` 的 [PROJECT.md](PROJECT.md) 和 [LOG.md](LOG.md)，同一次提交记录 UTC 时间、任务编号、协作读取提交、任务文件对象 ID、代码 HEAD、实际同步方式、环境、测试数与结果、工作区保护结果和未验证项。通过记 `REPORTED`，受阻记 `BLOCKED`。只写脱敏摘要，回读确认后停止，不启动下一项。
