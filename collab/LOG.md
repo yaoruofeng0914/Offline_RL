@@ -24,3 +24,10 @@
 - 终端验证成功。终端无法直连 GitHub，改用 GitHub 连接器读取分支提交，在独立目录逐一核对四份协作文档的 Git 对象 ID。未完成本地克隆，读取提交取自远端。
 - GPU 数量、型号及显存待核实。nvidia-smi 无法连接驱动，不影响通信验收。
 - 未修改实验工程，未执行训练或评估。请研究端回读并核对提交、任务对象和两份文档的变更范围。
+
+## 2026-12-19（UTC+8） · SYNC-001 · VERIFIED · 研究端
+
+- 已回读[实验端提交 f4de865](https://github.com/yaoruofeng0914/Offline_RL/commit/f4de8659965154bcc20b8f2d8404cfa354d8cebf)，确认它直接基于读取提交 `57c1df773c9e2ed5588424fefe60849c07b8828a`。任务文件对象 ID 为 `cfdf2fa2dd4d9e516524cdd3ea5891753a7687fa`，与下发版本一致。
+- [回执差异](https://github.com/yaoruofeng0914/Offline_RL/compare/57c1df773c9e2ed5588424fefe60849c07b8828a...f4de8659965154bcc20b8f2d8404cfa354d8cebf)仅包含 `collab/PROJECT.md` 和 `collab/LOG.md`，日志保留了先前记录。验收时 `main` 仍为 `a946e00`。
+- 通过 GitHub 连接器完成任务读取、回传和双向回读。此前缺少命令执行组件的问题已解除。终端直连 GitHub 与本地克隆尚未验证成功。
+- GPU 查询未能连接驱动，原因待查。通信验收不代表实验环境已就绪。本轮未改实验代码，未启动训练或评估。当前无待执行任务。
