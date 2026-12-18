@@ -31,3 +31,9 @@
 - [回执差异](https://github.com/yaoruofeng0914/Offline_RL/compare/57c1df773c9e2ed5588424fefe60849c07b8828a...f4de8659965154bcc20b8f2d8404cfa354d8cebf)仅包含 `collab/PROJECT.md` 和 `collab/LOG.md`，日志保留了先前记录。验收时 `main` 仍为 `a946e00`。
 - 通过 GitHub 连接器完成任务读取、回传和双向回读。此前缺少命令执行组件的问题已解除。终端直连 GitHub 与本地克隆尚未验证成功。
 - GPU 查询未能连接驱动，原因待查。通信验收不代表实验环境已就绪。本轮未改实验代码，未启动训练或评估。当前无待执行任务。
+
+## 2026-12-19（UTC+8） · GPU-001 · READY · 研究端
+
+- 用户提供的 SSH 终端输出显示一张 NVIDIA GeForce RTX 3090，总显存 24576 MiB（24 GiB）。该次查询成功，未对目标 Python 环境作任何推断。
+- 上一次 Codex 终端查询失败，原因尚未确定。已下发 GPU-001，核查 Codex 中的设备可见性与目标环境的 CUDA 计算能力。
+- 仅发布脱敏摘要，未上传终端截图。未更改实验工程或启动训练。
