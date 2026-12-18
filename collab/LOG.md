@@ -77,3 +77,8 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - [实验端提交 4e18937](https://github.com/yaoruofeng0914/Offline_RL/commit/4e189375bf5d04f3b9003970e48d1609c9fa1aee)直接基于 `a2f334f613c8d8aca763d4813c247ff02cb84799`，任务文件对象 ID 为 `52f37134128b0074aeaf03e83f4fbd494c0c4b32`。仅项目进度与反馈日志发生变更。
 - 诊断记录符合要求。Codex 默认环境仍看不到三个受检设备节点，PyTorch 报告 0 张 GPU。会话没有提供单次审批入口，未发起申请，未执行第二次检测。未验证 Codex 的 GPU 计算能力。
 - 原生 SSH 已成功完成最小 CUDA 求和。后续核对 Codex 会话的权限和审批能力。保留原有驱动与软件环境，尚未开始训练或评估。
+
+## 2026-12-19（UTC+8） · GPU-003 · READY · 研究端
+
+- 会话状态界面显示 `Workspace (granular)`。该标签没有列出各类别的审批开关。GPU-002 记录显示当时无法发起单次审批。
+- 如操作者选择支持按次审批的会话，使用与 GPU-002 相同的命令，仅补充尚未执行的对照。当前没有新的 GPU 运行结果。
