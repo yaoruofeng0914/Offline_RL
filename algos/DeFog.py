@@ -14,6 +14,7 @@ import pyrallis
 import torch
 import wandb
 import math
+from utils import fixed_eval
 import utils.functions as func
 
 from torch import nn
@@ -104,6 +105,11 @@ class TrainConfig:
     # NSAOP 测试模式
     test_attack_mode: str = ""          # 设为 "nsaop" 启用
     nsaop_eps_coeff: float = 1.0
+    # Optional fixed-checkpoint evaluation (--eval_only True)
+    eval_epoch: Optional[int] = None
+    eval_seed: Optional[int] = None
+    eval_target_return: Optional[float] = None
+
     def __post_init__(self):
         # train
         # if not self.eval_only:
@@ -897,6 +903,25 @@ def train(config: TrainConfig, logger: Logger):
                     )
 
 
+def _make_eval_model(config, env, dataset):
+    return DecisionTransformer(
+        state_dim=config.state_dim,
+        action_dim=config.action_dim,
+        n_heads=config.num_heads,
+        n_blocks=config.num_layers,
+        hidden_dim=config.embedding_dim,
+        context_len=config.seq_len,
+        drop_p=config.model_drop_p,
+        action_space=env.action_space,
+        state_mean=dataset.state_mean,
+        state_std=dataset.state_std,
+        reward_scale=config.reward_scale,
+        max_timestep=config.episode_len,
+        drop_aware=config.drop_aware,
+        device=config.device,
+    )
+
+
 def test(config: TrainConfig, logger: Logger):
     # Set seeds
     best_score_att = -np.inf
@@ -937,6 +962,10 @@ def test(config: TrainConfig, logger: Logger):
 
     eval_attacker = func.make_eval_attacker(config, env, rew_min)
 
+    if config.eval_epoch is not None:
+        model = _make_eval_model(config, env, dataset)
+        return fixed_eval.evaluate(config, env, model, eval_attacker, eval_fn)
+
     all_files = os.listdir(config.checkpoint_dir)
     model_epoches = [
         f for f in all_files
@@ -948,22 +977,7 @@ def test(config: TrainConfig, logger: Logger):
         print(f"eval epoch: {epoch}")
 
         # model
-        model = DecisionTransformer(
-            state_dim=config.state_dim,
-            action_dim=config.action_dim,
-            n_heads=config.num_heads,
-            n_blocks=config.num_layers,
-            hidden_dim=config.embedding_dim,
-            context_len=config.seq_len,
-            drop_p=config.model_drop_p,
-            action_space=env.action_space,
-            state_mean=dataset.state_mean,
-            state_std=dataset.state_std,
-            reward_scale=config.reward_scale,
-            max_timestep=config.episode_len,
-            drop_aware=config.drop_aware,
-            device=config.device,
-        )
+        model = _make_eval_model(config, env, dataset)
         model.load_state_dict(torch.load(os.path.join(config.checkpoint_dir, model_epoch)), strict=False)
         model.eval()
         # logger.info(f"Network: \n{str(model)}")
@@ -1001,6 +1015,8 @@ def test(config: TrainConfig, logger: Logger):
 
 @pyrallis.wrap()
 def main(config: TrainConfig):
+    if fixed_eval.requested(config):
+        return fixed_eval.run(config, test)
     logger = init_logger(config)
     try:
         if config.eval_only:

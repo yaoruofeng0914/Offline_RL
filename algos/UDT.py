@@ -15,6 +15,7 @@ import numpy as np
 import pyrallis
 import torch
 import wandb
+from utils import fixed_eval
 import utils.functions as func
 import utils.dt_functions_UDT as dt_func
 
@@ -113,6 +114,11 @@ class TrainConfig:
     # 消融实验开关
     use_uncertainty_weighting: bool = True  # True = 完整 UDT，False = 消融掉不确定性加权
     use_gating: bool = True  # True = 完整 UDT，False = 全局关闭门控
+
+    # Optional fixed-checkpoint evaluation (--eval_only True)
+    eval_epoch: Optional[int] = None
+    eval_seed: Optional[int] = None
+    eval_target_return: Optional[float] = None
 
     def __post_init__(self):
         # train
@@ -635,6 +641,13 @@ def test(config: TrainConfig, logger: Logger):
         eval_attacker = None
         print("eval_attack: False")
 
+    if config.eval_epoch is not None:
+        model = set_model(config)
+        model.skip_gating = not config.use_gating
+        return fixed_eval.evaluate(
+            config, env, model, eval_attacker, dt_func.eval_fn, env_reward_scale=config.reward_scale,
+        )
+
     all_files = os.listdir(config.checkpoint_dir)
     model_epoches = [
         f for f in all_files
@@ -696,6 +709,8 @@ def test(config: TrainConfig, logger: Logger):
 
 @pyrallis.wrap()
 def main(config: TrainConfig):
+    if fixed_eval.requested(config):
+        return fixed_eval.run(config, test)
     logger = init_logger(config)
     # train(config, logger)
     try:

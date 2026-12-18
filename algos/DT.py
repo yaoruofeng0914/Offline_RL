@@ -15,6 +15,7 @@ import numpy as np
 import pyrallis
 import torch
 import wandb
+from utils import fixed_eval
 import utils.functions as func
 import utils.dt_functions as dt_func
 
@@ -98,6 +99,11 @@ class TrainConfig:
     # NSAOP 测试模式
     test_attack_mode: str = ""          # 设为 "nsaop" 启用
     nsaop_eps_coeff: float = 1.0
+    # Optional fixed-checkpoint evaluation (--eval_only True)
+    eval_epoch: Optional[int] = None
+    eval_seed: Optional[int] = None
+    eval_target_return: Optional[float] = None
+
     def __post_init__(self):
         # train
         # if not self.eval_only:
@@ -457,6 +463,12 @@ def test(config: TrainConfig, logger: Logger):
         eval_attacker = None
         print("eval_attack: False")
 
+    if config.eval_epoch is not None:
+        model = set_model(config)
+        return fixed_eval.evaluate(
+            config, env, model, eval_attacker, dt_func.eval_fn, env_reward_scale=config.reward_scale,
+        )
+
     all_files = os.listdir(config.checkpoint_dir)
     model_epoches = [
         f for f in all_files
@@ -510,6 +522,8 @@ def test(config: TrainConfig, logger: Logger):
 
 @pyrallis.wrap()
 def main(config: TrainConfig):
+    if fixed_eval.requested(config):
+        return fixed_eval.run(config, test)
     logger = init_logger(config)
     # train(config, logger)
     try:

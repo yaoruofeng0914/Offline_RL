@@ -17,6 +17,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from utils import fixed_eval
 import utils.functions as func
 
 from torch.distributions import MultivariateNormal
@@ -93,6 +94,10 @@ class TrainConfig:
     # NSAOP 测试模式
     test_attack_mode: str = ""          # 设为 "nsaop" 启用
     nsaop_eps_coeff: float = 1.0
+    # Optional fixed-checkpoint evaluation (--eval_only True)
+    eval_epoch: Optional[int] = None
+    eval_seed: Optional[int] = None
+
     def __post_init__(self):
         # train
         # if not self.eval_only:
@@ -572,6 +577,9 @@ def test(config: TrainConfig, logger: Logger):
         )
     ).to(config.device)
     eval_attacker = func.make_eval_attacker(config, env, rew_min)
+    if config.eval_epoch is not None:
+        return fixed_eval.evaluate(config, env, actor, eval_attacker, func.eval)
+
     all_files = os.listdir(config.checkpoint_dir)
     model_epoches = [
         f for f in all_files
@@ -614,6 +622,8 @@ def test(config: TrainConfig, logger: Logger):
             f.write(f"{best_score_att:.4f}_{best_score_raw_at_best:.4f}_{best_epoch}")
 @pyrallis.wrap()
 def main(config: TrainConfig):
+    if fixed_eval.requested(config):
+        return fixed_eval.run(config, test)
     logger = init_logger(config)
     try:
         if config.eval_only:
