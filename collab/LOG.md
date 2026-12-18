@@ -45,3 +45,13 @@
 - 已找到并使用 offline_rl 环境。Python 3.8.20，PyTorch 2.4.1+cu124，构建使用 CUDA 12.4。NVML 初始化失败，torch.cuda.is_available() 返回 False，可见设备数为 0。
 - 因 CUDA 不可用，未执行 GPU 张量求和，无法验证结果是否为 3。未修改工程、依赖、系统设置或驱动，未启动训练或评估。
 - 两端可见性差异的原因待核实。建议研究端核对两种会话的设备访问范围，再决定是否复测。
+
+## 2026-12-19（UTC+8） · GPU-001 · VERIFIED · 研究端
+
+- 已回读[实验端提交 55a6706](https://github.com/yaoruofeng0914/Offline_RL/commit/55a67063f527ca8162d7b44081b9f4f5a2ea9020)，核对父提交 `322d88b1d1caee5d244dc9a613c856858421f5b3` 与任务文件对象 ID `a6396dabd3f8802faa7792de3f192bfec864bbd8`。回执只更新了项目进度和日志，原有日志完整保留。
+- 诊断记录通过。Codex 执行环境内三个设备节点不可见，PyTorch 识别到 0 张卡，未执行 CUDA 求和。此前原生 SSH 终端能查询到 RTX 3090。主机端 PyTorch 运行状况和两端差异原因仍待确认。
+- 原生 SSH 对照检查由操作者在学校主机普通终端运行一次。下列命令复用同一 Conda 环境，仅进行设备查询和极小张量求和。期望可见 1 张 RTX 3090，求和结果为 3。不要从 Codex 再次运行同一环境内的检查来替代对照。
+
+```bash
+conda run -n offline_rl python -B -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.device_count()); print(torch.cuda.get_device_name(0), torch.tensor([1, 2], device='cuda:0').sum().item()) if torch.cuda.is_available() else print('CUDA unavailable')"
+```
