@@ -95,3 +95,9 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 已核对[回执 a796e10](https://github.com/yaoruofeng0914/Offline_RL/commit/a796e10a290b2d448673a8bacbc6fabb3412c087)。父提交 `569c8fd77aaf350b90e9a1a64000db207c975df6` 和任务文件对象 ID `6488537a39092e275b45f8d554ebc0395006e679` 均匹配。回执只修改项目进展并追加反馈日志，历史记录完整。
 - 学校端经单次命令审批，在 `offline_rl` 中运行指定探测一次。三个受检 NVIDIA 设备节点可见，PyTorch 2.4.1+cu124 查询到一张 RTX 3090，张量设备为 `cuda:0`，求和为 3。与原生 SSH 结果一致。
 - 通过验收的范围为经单次审批的基础 CUDA 运算。默认沙箱的设备可见性未发生已知变化，未获得长期授权。未改动实验代码或依赖，未启动训练或评估。
+
+## 2026-12-19（UTC+8） · STAGE0-001 · READY · 研究端
+
+- 已确认大文件留在实验机，GitHub 仅保留允许同步的代码、小型配置、文档和脱敏反馈。
+- 根据远端 main 的 [a946e00](https://github.com/yaoruofeng0914/Offline_RL/commit/a946e0029de2aa1ec1947f760b8ab2a78afad974) 文件树元数据，既有 IQL 权重共 9 个，约 34.3 MB。三个旧日志目录合计 334 个文本文件，约 581.2 MB。数值按文件字节数相加，不代表 Git 压缩体积。未下载或改动这些文件。
+- 已下发 Stage 0 只读核查。学校端只回传项目状态和脱敏摘要，暂不训练或评估。
