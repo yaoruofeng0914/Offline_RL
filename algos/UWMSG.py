@@ -23,12 +23,8 @@ from dataclasses import dataclass
 from utils.logger import init_logger, Logger
 from utils.attack import attack_dataset
 from utils.replay_buffer import ReplayBuffer
-from utils.attack import Evaluation_Attacker
 from datetime import datetime
-from utils.dt_functions import NSAOPObsAttacker, NSAOPActAttacker, NSAOPRewAttacker
-MODEL_PATH = {
-    "IQL": os.path.join(os.path.dirname(os.path.dirname(__file__)), "IQL_model"),
-}
+from utils.functions import eval_actor_nsaop  # Re-export the original entry point.
 
 # general utils
 TensorBatch = List[torch.Tensor]
@@ -281,98 +277,7 @@ class Actor(nn.Module):
         action = self(state, deterministic=deterministic)[0].cpu().numpy()
         return action
 
-def eval_actor_nsaop(config, env, actor):
-    device = config.device
-    n_episodes = config.eval_episodes
-    action_range = [
-        float(env.action_space.low.min()) + 1e-6,
-        float(env.action_space.high.max()) - 1e-6,
-    ]
-    actor.eval()
-    episode_rewards_att = []
-    episode_rewards_raw = []
 
-    for _ in trange(n_episodes):
-
-        nsaop_obs = None
-        nsaop_act = None
-        nsaop_rew = None
-
-        if config.corruption_tag == "obs":
-            nsaop_obs = NSAOPObsAttacker(
-                state_dim=env.observation_space.shape[0],
-                attack_state_std=config.attack_state_std,
-                norm_state_mean=config.norm_state_mean,
-                norm_state_std=config.norm_state_std,
-                eps_coeff=config.nsaop_eps_coeff,
-                device=device,
-            )
-
-        elif config.corruption_tag == "act":
-            nsaop_act = NSAOPActAttacker(
-                action_dim=env.action_space.shape[0],
-                action_std=config.attack_act_std,
-                action_low=env.action_space.low,
-                action_high=env.action_space.high,
-                eps_coeff=config.nsaop_eps_coeff,
-                device=device,
-            )
-
-        elif config.corruption_tag == "rew":
-            nsaop_rew = NSAOPRewAttacker(
-                rew_std=config.attack_rew_std,
-                reward_scale=1.0,
-                eps_coeff=config.nsaop_eps_coeff,
-                device=device,
-            )
-
-        state, done = env.reset(), False
-
-        if nsaop_obs is not None:
-            state = nsaop_obs.attack_obs(state)
-
-        episode_reward_att = 0.0
-        episode_reward_raw = 0.0
-
-        while not done:
-            action = actor.act(state, device)
-            if nsaop_act:
-                action = nsaop_act.attack_act(action)
-            action = np.clip(action, *action_range)
-            next_state, reward_raw, done, _ = env.step(action)
-
-            if nsaop_obs:
-                next_state = nsaop_obs.attack_obs(next_state)
-
-            if nsaop_rew:
-                reward_att = nsaop_rew.attack_rew(reward_raw)
-            else:
-                reward_att = reward_raw
-
-            episode_reward_att += reward_att
-            episode_reward_raw += reward_raw
-            state = next_state
-
-        episode_rewards_att.append(episode_reward_att)
-        episode_rewards_raw.append(episode_reward_raw)
-
-    actor.train()
-    eval_returns_att = np.array(episode_rewards_att)
-    eval_returns_raw = np.array(episode_rewards_raw)
-    normalized_score_att = env.get_normalized_score(eval_returns_att) * 100.0
-    normalized_score_raw = env.get_normalized_score(eval_returns_raw) * 100.0
-
-    eval_log = {
-        "eval/reward_mean_att": np.mean(eval_returns_att),
-        "eval/reward_std_att": np.std(eval_returns_att),
-        "eval/normalized_score_mean_att": np.mean(normalized_score_att),
-        "eval/normalized_score_std_att": np.std(normalized_score_att),
-        "eval/reward_mean_raw": np.mean(eval_returns_raw),
-        "eval/reward_std_raw": np.std(eval_returns_raw),
-        "eval/normalized_score_mean_raw": np.mean(normalized_score_raw),
-        "eval/normalized_score_std_raw": np.std(normalized_score_raw),
-    }
-    return eval_log
 class VectorizedCritic(nn.Module):
     def __init__(
         self,
@@ -427,7 +332,7 @@ class Trainer:
         uncertainty_ratio: float = 1,
         uncertainty_basic: float = 1.0,
         uncertainty_min: float = 1,
-        uncertainty_max: float = np.infty,
+        uncertainty_max: float = np.inf,
         device: str = "cpu",  # noqa
     ):
         self.device = device
@@ -607,7 +512,7 @@ def train(config: TrainConfig, logger: Logger):
     config.norm_state_std = state_std
 
     # Drift-Attack 使用 clean physical statistics
-    clean_state_std, clean_act_std, clean_rew_std, _ = func.get_state_std(config)
+    clean_state_std, clean_act_std, clean_rew_std, rew_min = func.get_state_std(config)
 
     config.attack_state_std = clean_state_std
     config.attack_act_std = clean_act_std
@@ -660,17 +565,7 @@ def train(config: TrainConfig, logger: Logger):
         with open(os.path.join(config.checkpoints_path, "config.yaml"), "w") as f:
             pyrallis.dump(config, f)
 
-    if config.eval_attack:
-                state_std, act_std, rew_std, rew_min = func.get_state_std(config)
-                eval_attacker = Evaluation_Attacker(
-                    config, config.env, config.corruption_agent, config.eval_attack_eps,
-                    state_dim, action_dim, state_std, act_std, rew_std, rew_min, config.eval_attack_mode,
-                    MODEL_PATH[config.corruption_agent],
-                )
-                print("eval_attack: True")
-    else:
-        eval_attacker = None
-        print("eval_attack: False")
+    eval_attacker = func.make_eval_attacker(config, env, rew_min)
 
     if config.debug_eval:
         eval_log = func.eval(config, env, actor, eval_attacker)
@@ -699,10 +594,7 @@ def train(config: TrainConfig, logger: Logger):
 
         # evaluation
         if epoch % config.eval_every == 0 and epoch > (config.num_epochs - config.eval_final):
-            if config.test_attack_mode == "nsaop":
-                eval_log = eval_actor_nsaop(config, env, actor)
-            else:
-                eval_log = func.eval(config, env, actor)
+            eval_log = func.eval(config, env, actor, eval_attacker)
             logger.record("epoch", epoch)
             logger.record("epoch_time", epoch_time)
             for k, v in eval_log.items():
@@ -788,7 +680,7 @@ def test(config: TrainConfig, logger: Logger):
     config.norm_state_std = state_std
 
     # Drift-Attack 使用 clean physical statistics
-    clean_state_std, clean_act_std, clean_rew_std, _ = func.get_state_std(config)
+    clean_state_std, clean_act_std, clean_rew_std, rew_min = func.get_state_std(config)
 
     config.attack_state_std = clean_state_std
     config.attack_act_std = clean_act_std
@@ -802,6 +694,7 @@ def test(config: TrainConfig, logger: Logger):
     # Actor & Critic setup
     actor = Actor(state_dim, action_dim, config.hidden_dim, config.n_hidden, max_action).to(config.device)
     # logger.info(f"Actor Network: \n{str(actor)}")
+    eval_attacker = func.make_eval_attacker(config, env, rew_min)
     all_files = os.listdir(config.checkpoint_dir)
     model_epoches = [
         f for f in all_files
@@ -819,21 +712,7 @@ def test(config: TrainConfig, logger: Logger):
         actor.eval()
         # logger.info(f"Actor Network: \n{str(actor)}")
 
-        if config.test_attack_mode == "nsaop":
-            eval_log = eval_actor_nsaop(config, env, actor)
-        else:
-            if config.eval_attack:
-                state_std, act_std, rew_std, rew_min = func.get_state_std(config)
-                eval_attacker = Evaluation_Attacker(
-                    config, config.env, config.corruption_agent, config.eval_attack_eps,
-                    state_dim, action_dim, state_std, act_std, rew_std, rew_min, config.eval_attack_mode,
-                    MODEL_PATH[config.corruption_agent],
-                )
-                print("eval_attack: True")
-            else:
-                eval_attacker = None
-                print("eval_attack: False")
-            eval_log = func.eval(config, env, actor, eval_attacker)
+        eval_log = func.eval(config, env, actor, eval_attacker)
         for k, v in eval_log.items():
             logger.record(k, v)
         logger.dump(0)

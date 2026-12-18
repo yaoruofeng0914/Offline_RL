@@ -23,14 +23,9 @@ from collections import defaultdict
 from dataclasses import dataclass
 from utils.networks import TransformerBlock
 from utils.logger import init_logger, Logger
-from utils.attack import attack_dataset
+from utils.attack import attack_dataset, Evaluation_Attacker
 from utils.drop_fn import get_drop_fn
-from utils.attack import Evaluation_Attacker
 from datetime import datetime
-from utils.dt_functions import NSAOPObsAttacker, NSAOPActAttacker, NSAOPRewAttacker
-MODEL_PATH = {
-    "IQL": os.path.join(os.path.dirname(os.path.dirname(__file__)), "IQL_model"),
-}
 
 
 @dataclass
@@ -593,7 +588,7 @@ def eval_rollout(
     episodes = 1
     returns_att = np.zeros(episodes)
     returns_raw = np.zeros(episodes)
-    done_flags = np.zeros(episodes, dtype=np.bool8)
+    done_flags = np.zeros(episodes, dtype=np.bool_)
 
     state_dim = model.state_dim
     act_dim = model.action_dim
@@ -626,7 +621,7 @@ def eval_rollout(
                                            timesteps[None, obs_index],
                                            dropsteps[None, obs_index])
 
-        action = action_preds[:, -1].detach().cpu()
+        action = action_preds[:, -1].detach().cpu().numpy()
         if nsaop_attacker and nsaop_attacker.get('act'):
             action = nsaop_attacker['act'].attack_act(action)
         elif eval_attacker is not None and eval_attack_tag == "act":
@@ -634,7 +629,7 @@ def eval_rollout(
             if attack_flag < eval_corruption_rate:
                 action = eval_attacker.attack_act(action)
         action = np.clip(action, *action_range)
-        action = torch.as_tensor(action)
+        action = torch.as_tensor(action).reshape(episodes, act_dim)
         actions[:, timestep] = action
 
         state, reward_raw, dones, info = env.step(action[0].cpu().numpy())
@@ -667,12 +662,10 @@ def eval_rollout(
 
 
 def eval_fn(config, env, model, eval_attacker=None):
-    if config.corruption_obs > 0:
-        eval_attack_tag = "obs"
-    if config.corruption_act > 0:
-        eval_attack_tag = "act"
-    if config.corruption_rew > 0:
-        eval_attack_tag = "rew"
+    eval_attack_tag = config.corruption_tag
+    drift = config.eval_attack and config.test_attack_mode == "nsaop"
+    if not config.eval_attack or drift:
+        eval_attacker = None
     eval_log = {}
     for target_return in config.target_returns:
         eval_returns_att = []
@@ -682,36 +675,8 @@ def eval_fn(config, env, model, eval_attacker=None):
 
             nsaop_attacker = None
 
-            if config.test_attack_mode == "nsaop":
-                nsaop_attacker = {}
-
-                if config.corruption_tag == "obs":
-                    nsaop_attacker["obs"] = NSAOPObsAttacker(
-                        state_dim=config.state_dim,
-                        attack_state_std=config.attack_state_std,
-                        norm_state_mean=config.norm_state_mean,
-                        norm_state_std=config.norm_state_std,
-                        eps_coeff=config.nsaop_eps_coeff,
-                        device=config.device,
-                    )
-
-                elif config.corruption_tag == "act":
-                    nsaop_attacker["act"] = NSAOPActAttacker(
-                        action_dim=config.action_dim,
-                        action_std=config.attack_act_std,
-                        action_low=env.action_space.low,
-                        action_high=env.action_space.high,
-                        eps_coeff=config.nsaop_eps_coeff,
-                        device=config.device,
-                    )
-
-                elif config.corruption_tag == "rew":
-                    nsaop_attacker["rew"] = NSAOPRewAttacker(
-                        rew_std=config.attack_rew_std,
-                        reward_scale=1.0,
-                        eps_coeff=config.nsaop_eps_coeff,
-                        device=config.device,
-                    )
+            if drift:
+                nsaop_attacker = {eval_attack_tag: func.make_nsaop_attacker(config, env)}
             eval_return_att, eval_return_raw, eval_len = eval_rollout(
                 model=model,
                 env=env,
@@ -768,7 +733,7 @@ def train(config: TrainConfig, logger: Logger):
     # data & dataloader setup
     dataset = SequenceBuffer(config, logger)
     # Drift-Attack 使用 clean physical statistics
-    clean_state_std, clean_act_std, clean_rew_std, _ = func.get_state_std(config)
+    clean_state_std, clean_act_std, clean_rew_std, rew_min = func.get_state_std(config)
 
     config.attack_state_std = clean_state_std
     config.attack_act_std = clean_act_std
@@ -817,17 +782,7 @@ def train(config: TrainConfig, logger: Logger):
         lambda steps: min((steps + 1) / config.warmup_steps, 1),
     )
 
-    if config.eval_attack:
-        state_std, act_std, rew_std, rew_min = func.get_state_std(config)
-        eval_attacker = Evaluation_Attacker(
-            config, config.env, config.corruption_agent, config.eval_attack_eps,
-            config.state_dim, config.action_dim, state_std, act_std, rew_std, rew_min, config.eval_attack_mode,
-            MODEL_PATH[config.corruption_agent],
-        )
-        print("eval_attack: True")
-    else:
-        eval_attacker = None
-        print("eval_attack: False")
+    eval_attacker = func.make_eval_attacker(config, env, rew_min)
 
     if config.debug_eval:
         model.eval()
@@ -887,7 +842,7 @@ def train(config: TrainConfig, logger: Logger):
         # validation in the env for the actual online performance
         if epoch % config.eval_every == 0 and epoch > (config.num_epochs - config.eval_final):
             model.eval()
-            eval_log = eval_fn(config, env, model)
+            eval_log = eval_fn(config, env, model, eval_attacker)
             model.train()
             logger.record("epoch", epoch)
             logger.record("epoch_time", epoch_time)
@@ -963,7 +918,7 @@ def test(config: TrainConfig, logger: Logger):
     # data & dataloader setup
     dataset = SequenceBuffer(config, logger)
     # Drift-Attack 使用 clean physical statistics
-    clean_state_std, clean_act_std, clean_rew_std, _ = func.get_state_std(config)
+    clean_state_std, clean_act_std, clean_rew_std, rew_min = func.get_state_std(config)
 
     config.attack_state_std = clean_state_std
     config.attack_act_std = clean_act_std
@@ -980,17 +935,7 @@ def test(config: TrainConfig, logger: Logger):
     logger.info(f"State mean: {dataset.state_mean}, std: {dataset.state_std}")
     env.seed(config.seed)
 
-    if config.eval_attack:
-        state_std, act_std, rew_std, rew_min = func.get_state_std(config)
-        eval_attacker = Evaluation_Attacker(
-            config, config.env, config.corruption_agent, config.eval_attack_eps,
-            config.state_dim, config.action_dim, state_std, act_std, rew_std, rew_min, config.eval_attack_mode,
-            MODEL_PATH[config.corruption_agent],
-        )
-        print("eval_attack: True")
-    else:
-        eval_attacker = None
-        print("eval_attack: False")
+    eval_attacker = func.make_eval_attacker(config, env, rew_min)
 
     all_files = os.listdir(config.checkpoint_dir)
     model_epoches = [

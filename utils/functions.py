@@ -11,7 +11,8 @@ import random
 import numpy as np
 import torch
 import torch.nn as nn
-from attack import Evaluation_Attacker
+from utils.attack import Evaluation_Attacker, MODEL_PATH
+from utils.dt_functions import NSAOPObsAttacker, NSAOPActAttacker, NSAOPRewAttacker
 
 
 def extend_and_repeat(tensor: torch.Tensor, dim: int, repeat: int) -> torch.Tensor:
@@ -96,75 +97,126 @@ def set_seed(seed: int, env: Optional[gym.Env] = None):
     torch.backends.cudnn.benchmark = False
 
 
+def make_eval_attacker(config, env, rew_min):
+    """Build the pointwise attacker only when evaluation needs it."""
+    if not config.eval_attack or config.test_attack_mode == "nsaop":
+        return None
+    return Evaluation_Attacker(
+        config, config.env, config.corruption_agent, config.eval_attack_eps,
+        env.observation_space.shape[0], env.action_space.shape[0],
+        config.attack_state_std, config.attack_act_std, config.attack_rew_std,
+        rew_min, config.eval_attack_mode, MODEL_PATH[config.corruption_agent],
+    )
+
+
+def make_nsaop_attacker(config, env):
+    """New drift state per episode, using the policy's observation normalization."""
+    if not config.eval_attack:
+        return None
+    kwargs = dict(eps_coeff=config.nsaop_eps_coeff, device=config.device)
+    if config.corruption_tag == "obs":
+        return NSAOPObsAttacker(
+            state_dim=env.observation_space.shape[0],
+            attack_state_std=config.attack_state_std,
+            norm_state_mean=config.norm_state_mean,
+            norm_state_std=config.norm_state_std, **kwargs,
+        )
+    if config.corruption_tag == "act":
+        return NSAOPActAttacker(
+            action_dim=env.action_space.shape[0], action_std=config.attack_act_std,
+            action_low=env.action_space.low, action_high=env.action_space.high, **kwargs,
+        )
+    if config.corruption_tag == "rew":
+        return NSAOPRewAttacker(rew_std=config.attack_rew_std, reward_scale=1.0, **kwargs)
+    raise ValueError(f"Unsupported drift component: {config.corruption_tag!r}")
+
+
 @torch.no_grad()
-def eval_actor(
-    env: gym.Env, actor: nn.Module, device: str, n_episodes: int, seed: int, eval_attacker: Evaluation_Attacker = None,
-    eval_corruption_rate: float = 0.0, eval_attack_tag: str = "obs"
-) -> np.ndarray:
-    env.seed(seed)
+def _actor_returns(env, actor, device, n_episodes, eval_attack_tag,
+                   eval_attacker=None, eval_corruption_rate=0.0, drift_config=None):
     action_range = [
         float(env.action_space.low.min()) + 1e-6,
         float(env.action_space.high.max()) - 1e-6,
     ]
     actor.eval()
-    episode_rewards = []
+    raw_returns, attacked_returns = [], []
+    drift = drift_config is not None
     for _ in trange(n_episodes):
+        attacker = make_nsaop_attacker(drift_config, env) if drift else eval_attacker
+
+        def should_attack(tag):
+            # Drift has its own burst/recovery process. Only pointwise attacks
+            # use an independent Bernoulli draw at each step.
+            return (attacker is not None and eval_attack_tag == tag
+                    and (drift or np.random.rand() < eval_corruption_rate))
+
         state, done = env.reset(), False
-        if eval_attacker is not None and eval_attack_tag == "obs":
-            attack_flag = np.random.rand()
-            if attack_flag < eval_corruption_rate:
-                state = eval_attacker.attack_obs(state)
-        episode_reward = 0.0
+        if should_attack("obs"):
+            state = attacker.attack_obs(state)
+        raw_return, attacked_return = 0.0, 0.0
         while not done:
             action = actor.act(state, device)
-            if eval_attacker is not None and eval_attack_tag == "act":
-                attack_flag = np.random.rand()
-                if attack_flag < eval_corruption_rate:
-                    action = eval_attacker.attack_act(action)
-            action = np.clip(action, *action_range)
-            state, reward, done, _ = env.step(action)
-            episode_reward += reward
-            if eval_attacker is not None and eval_attack_tag == "obs":
-                attack_flag = np.random.rand()
-                if attack_flag < eval_corruption_rate:
-                    state = eval_attacker.attack_obs(state)
-            if eval_attacker is not None and eval_attack_tag == "rew":
-                attack_flag = np.random.rand()
-                if attack_flag < eval_corruption_rate:
-                    reward = eval_attacker.attack_rew(reward)
-        episode_rewards.append(episode_reward)
-
+            if should_attack("act"):
+                action = attacker.attack_act(action)
+            state, reward, done, _ = env.step(np.clip(action, *action_range))
+            if should_attack("obs"):
+                state = attacker.attack_obs(state)
+            raw_return += reward
+            attacked_return += attacker.attack_rew(reward) if should_attack("rew") else reward
+        raw_returns.append(raw_return)
+        attacked_returns.append(attacked_return)
     actor.train()
-    return np.asarray(episode_rewards)
+    return np.asarray(raw_returns), np.asarray(attacked_returns)
+
+
+def eval_actor(
+    env: gym.Env, actor: nn.Module, device: str, n_episodes: int, seed: int, eval_attacker: Evaluation_Attacker = None,
+    eval_corruption_rate: float = 0.0, eval_attack_tag: str = "obs"
+) -> np.ndarray:
+    """Preserve the original raw-return array API."""
+    env.seed(seed)
+    raw, _ = _actor_returns(env, actor, device, n_episodes, eval_attack_tag,
+                            eval_attacker, eval_corruption_rate)
+    return raw
+
+
+def _actor_metrics(env, raw, attacked):
+    metrics = {}
+    for suffix, returns in (("raw", raw), ("att", attacked)):
+        scores = env.get_normalized_score(returns) * 100.0
+        metrics.update({
+            f"eval/reward_mean_{suffix}": np.mean(returns),
+            f"eval/reward_std_{suffix}": np.std(returns),
+            f"eval/normalized_score_mean_{suffix}": np.mean(scores),
+            f"eval/normalized_score_std_{suffix}": np.std(scores),
+        })
+    # The original unsuffixed fields always tracked environment rewards.
+    for key in ("reward_mean", "reward_std", "normalized_score_mean", "normalized_score_std"):
+        metrics[f"eval/{key}"] = metrics[f"eval/{key}_raw"]
+    return metrics
+
+
+def eval_actor_nsaop(config, env, actor):
+    """Shared by BC, RBC, CQL, RIQL and UWMSG. Keep the original drift RNG stream."""
+    raw, attacked = _actor_returns(
+        env, actor, config.device, config.eval_episodes, config.corruption_tag,
+        drift_config=config if config.eval_attack else None,
+    )
+    return _actor_metrics(env, raw, attacked)
 
 
 def eval(config, env, actor, eval_attacker=None):
-    if config.corruption_obs > 0:
-        eval_attack_tag = "obs"
-    if config.corruption_act > 0:
-        eval_attack_tag = "act"
-    if config.corruption_rew > 0:
-        eval_attack_tag = "rew"
-    eval_scores = eval_actor(
-        env,
-        actor,
-        device=config.device,
-        n_episodes=config.eval_episodes,
-        seed=config.seed,
-        eval_attacker=eval_attacker,
-        eval_corruption_rate=config.eval_corruption_rate,
-        eval_attack_tag=eval_attack_tag,
+    if not config.eval_attack:
+        eval_attacker = None
+    elif config.test_attack_mode == "nsaop":
+        return eval_actor_nsaop(config, env, actor)
+
+    env.seed(config.seed)
+    raw, attacked = _actor_returns(
+        env, actor, config.device, config.eval_episodes, config.corruption_tag,
+        eval_attacker, config.eval_corruption_rate,
     )
-    eval_returns = eval_scores
-    eval_log = {}
-    normalized_score = env.get_normalized_score(eval_scores) * 100.0
-    eval_log.update({
-            "eval/reward_mean": np.mean(eval_returns),
-            "eval/reward_std": np.std(eval_returns),
-            "eval/normalized_score_mean": np.mean(normalized_score),
-            "eval/normalized_score_std": np.std(normalized_score),
-        })
-    return eval_log
+    return _actor_metrics(env, raw, attacked)
 
 
 def return_reward_range(dataset, max_episode_steps):
