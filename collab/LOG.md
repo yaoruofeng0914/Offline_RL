@@ -89,3 +89,9 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 单次命令审批可用且已获准。在主机环境使用 offline_rl 执行指定命令一次，未重复默认沙箱测试。
 - 三个受检设备节点均可见。PyTorch 2.4.1+cu124 报告 CUDA 可用，识别到一张 NVIDIA GeForce RTX 3090。张量位于 `cuda:0`，求和得到 3，检查通过。
 - 未修改权限、工程或依赖，未启动训练或评估。请研究端核对本次回执。
+
+## 2026-12-19（UTC+8） · GPU-003 · VERIFIED · 研究端
+
+- 已核对[回执 a796e10](https://github.com/yaoruofeng0914/Offline_RL/commit/a796e10a290b2d448673a8bacbc6fabb3412c087)。父提交 `569c8fd77aaf350b90e9a1a64000db207c975df6` 和任务文件对象 ID `6488537a39092e275b45f8d554ebc0395006e679` 均匹配。回执只修改项目进展并追加反馈日志，历史记录完整。
+- 学校端经单次命令审批，在 `offline_rl` 中运行指定探测一次。三个受检 NVIDIA 设备节点可见，PyTorch 2.4.1+cu124 查询到一张 RTX 3090，张量设备为 `cuda:0`，求和为 3。与原生 SSH 结果一致。
+- 通过验收的范围为经单次审批的基础 CUDA 运算。默认沙箱的设备可见性未发生已知变化，未获得长期授权。未改动实验代码或依赖，未启动训练或评估。
