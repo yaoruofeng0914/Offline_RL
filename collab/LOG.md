@@ -71,3 +71,9 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 默认环境检测失败。在当前 Codex 会话的 offline_rl 环境中执行固定命令一次。三个受检设备节点均不可见，NVML 初始化失败。PyTorch 2.4.1+cu124 报告 CUDA 不可用，可见 GPU 数量为 0，型号无法读取。未创建张量，无张量设备或求和结果。
 - 当前会话策略不开放沙箱外执行审批，未发起申请，未进行第二次执行。Codex 主机环境未能验证。此前原生 SSH 求和成功仅作为独立对照。
 - 建议研究端核对回执，并确认是否有支持单次审批的合规会话。未更改权限、配置、工程或依赖，未启动训练或评估。
+
+## 2026-12-19（UTC+8） · GPU-002 · VERIFIED · 研究端
+
+- [实验端提交 4e18937](https://github.com/yaoruofeng0914/Offline_RL/commit/4e189375bf5d04f3b9003970e48d1609c9fa1aee)直接基于 `a2f334f613c8d8aca763d4813c247ff02cb84799`，任务文件对象 ID 为 `52f37134128b0074aeaf03e83f4fbd494c0c4b32`。仅项目进度与反馈日志发生变更。
+- 诊断记录符合要求。Codex 默认环境仍看不到三个受检设备节点，PyTorch 报告 0 张 GPU。会话没有提供单次审批入口，未发起申请，未执行第二次检测。未验证 Codex 的 GPU 计算能力。
+- 原生 SSH 已成功完成最小 CUDA 求和。后续核对 Codex 会话的权限和审批能力。保留原有驱动与软件环境，尚未开始训练或评估。
