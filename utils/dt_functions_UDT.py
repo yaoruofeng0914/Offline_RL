@@ -225,7 +225,10 @@ def eval_rollout(
 
     global_eps_coeff = getattr(config, 'nsaop_eps_coeff', 1.0)
 
-    if hasattr(config, 'test_attack_mode') and config.test_attack_mode == "nsaop":
+    # An explicit off switch overrides both the attack mode and any supplied attacker.
+    if not getattr(config, "eval_attack", True):
+        eval_attacker = None
+    elif getattr(config, "test_attack_mode", None) == "nsaop":
         if eval_attack_tag == "obs":
             nsaop_obs_attacker = NSAOPObsAttacker(
                 state_dim=model.state_dim,
