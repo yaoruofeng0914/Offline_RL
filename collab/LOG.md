@@ -208,3 +208,10 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 六个基线在合成环境下的 72 个单步组合全部通过。关闭攻击时观测和动作均为 0.25，奖励为 1。开启后仅选中分量变化，首步漂移时观测或动作为 0.40、受扰奖励为 0.85，普通扰动时对应值为 0.75 和 1.50。原始回报始终为 1，原始归一化分数为 50。DeFog 单维动作保留向量形状。旧字段兼容、关闭时忽略外部攻击器、跨回合漂移重置及与普通攻击互斥均通过。
 - DT、RDT、UDT 评估开关回归通过。四种 UDT 配置共 216 条命令仅做预览，参数解析和临时输出路径检查通过。
 - 复测后 dev 的 HEAD 与树匹配，工作区和索引干净。原工程 HEAD、工作区状态和索引未变。未加载真实数据或权重，未启动训练或正式评估，实际仿真和模型表现未验证。请研究端验收。
+
+## 2026-12-19（UTC+8） · EVAL-001B · VERIFIED · 研究端
+
+- [实验端回执 6a35fb6](https://github.com/yaoruofeng0914/Offline_RL/commit/6a35fb6c5244a8c8c7d703e68c2b7dfca906adaa) 的父提交为 `db53daee19240062e690735409662b6ce488acf8`。[原始任务与验收条件](https://github.com/yaoruofeng0914/Offline_RL/blob/db53daee19240062e690735409662b6ce488acf8/collab/TASKS.md)的文件对象 ID `55fba805e78d1fe22afe8096e175a313cbcce8ab` 与回执一致，回执只更新项目进度并追加反馈日志。
+- 已核对 [dev 提交 bc3d728](https://github.com/yaoruofeng0914/Offline_RL/commit/bc3d728e26d60bce7c65ec91f8b68dfe9a6742db)、父提交、代码树和八个变更文件的对象 ID，均符合任务要求。GitHub main 仍为原版。学校端报告独立开发工作区和索引干净，原工程 HEAD、工作区状态和索引未变。
+- 学校端在 `offline_rl` 环境使用 CPU 复测，EVAL-001B 7/7、EVAL-001 5/5、CONFIG-001 4/4，合计 16/16，无跳过。六个基线的 72 个单步组合均符合预期。已核对原始与受扰回报、DeFog 单维动作形状、旧字段兼容、关闭时忽略外部攻击器、漂移随回合重置和攻击互斥。DT、RDT、UDT 回归测试及四种配置的 216 条命令预览通过。
+- D4RL 的 Flow 和 CARLA 导入提示未影响本次检查。测试仅使用合成输入，未加载实际数据或模型权重，未进行训练或正式评估。验收通过，当前没有待执行任务。

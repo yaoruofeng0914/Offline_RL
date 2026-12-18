@@ -10,9 +10,9 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | EVAL-001B 已补齐 BC、RBC、CQL、RIQL、UWMSG 和 DeFog 的评估开关与计分，学校端 CPU 复测已通过 |
+| 当前阶段 | EVAL-001B 已验收。九个算法的评估开关均通过 CPU 合成环境测试 |
 | 最近任务 | [EVAL-001B · 六个基线的评估开关与回报记录](TASKS.md) |
-| 当前状态 | `REPORTED` |
+| 当前状态 | `VERIFIED` |
 | 最近完成 | [dev 提交 bc3d728](https://github.com/yaoruofeng0914/Offline_RL/commit/bc3d728e26d60bce7c65ec91f8b68dfe9a6742db) 统一了六个算法的评估开关。关闭时不再施加漂移，开启普通扰动时训练中的评估也传入攻击器。保留环境原始回报和受扰回报，并修复 DeFog 单维动作形状 |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端在 EVAL-001 中获准后通过终端 Git 抓取 dev 并快进独立工作区。协作文档通过 GitHub 连接器同步 |
@@ -21,9 +21,9 @@
 | 本地存储 | 候选检查点 43,371 个，约 167.02 GB。所统计文件按长度合计约 173.4 GB，未去重。磁盘可用约 545 GB |
 | 实验资源 | 指定一台 Ubuntu 主机，一张 RTX 3090（24 GiB）。`offline_rl` 环境为 Python 3.8.20、PyTorch 2.4.1+cu124。原生 SSH 与获批的 Codex 命令均通过基础 CUDA 运算检查 |
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
-| 验证范围 | 学校端在 `bc3d728` 上通过 EVAL-001B 7/7、EVAL-001 5/5 和 CONFIG-001 4/4，均无跳过。研究端 CPU 的 16 个测试全部通过。六个基线的 72 个单步组合通过，另有 3 个边界测试。启用漂移的多步对照中，18 个场景的 168 个计分结果与修改前一致。DT、RDT、UDT 评估开关和 UDT 配置测试均通过 |
+| 验证范围 | 学校端在 `bc3d728` 上通过 EVAL-001B 7/7、EVAL-001 5/5 和 CONFIG-001 4/4，合计 16/16，无跳过。六个基线的 72 个单步组合及 3 个边界测试均通过。研究端另对照启用漂移的 18 个多步场景，168 个计分结果与旧版一致 |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 研究端核对 [EVAL-001B](TASKS.md) 回执，等待用户指定下一项工作 |
+| 下一步 | 建议 EVAL-002 为九个算法增加固定检查点评估，在相同权重和随机种子下比较测试条件，使用目标回报的算法还需固定目标回报。尚未下发，当前没有待执行任务 |
 | 当前边界 | 仅验证合成输入下的评估行为与配置。未改变模型、优化目标和检查点选择规则。尚未验证真实环境、数据缓存、模型权重及训练效果，未启动训练或正式评估 |
 
 ## 协作方式
@@ -48,3 +48,4 @@
 - 2026-12-19 [BASE-001 已验收](https://github.com/yaoruofeng0914/Offline_RL/commit/554bb647d7d8d66b50adf88f44becbb40fe1dbad)。学校端独立开发工作区与 GitHub 原版一致，原工程的未提交改动全部保留。
 - 2026-12-19 已核对 EVAL-001 [实验端回执 8239137](https://github.com/yaoruofeng0914/Offline_RL/commit/8239137e7a518d19d83ddb0b94747d990be5d34a)。学校端与 [dev 提交 a09b141](https://github.com/yaoruofeng0914/Offline_RL/commit/a09b14119f6735852a6a3605031d10f3e65227ba) 一致，30/30 个 CPU 单步测试组合通过，任务已验收。
 - 2026-12-19 已核对 CONFIG-001 [实验端回执 6fe95a6](https://github.com/yaoruofeng0914/Offline_RL/commit/6fe95a6929792629db8ed4a706452a50c1634691)。学校端与 [dev 提交 4aa9325](https://github.com/yaoruofeng0914/Offline_RL/commit/4aa93250afa505f4283ef173244eead8edd363df) 一致，配置测试 4/4、评估开关回归测试 5/5 通过，任务已验收。
+- 2026-12-19 已核对 EVAL-001B [实验端回执 6a35fb6](https://github.com/yaoruofeng0914/Offline_RL/commit/6a35fb6c5244a8c8c7d703e68c2b7dfca906adaa)。学校端与 [dev 提交 bc3d728](https://github.com/yaoruofeng0914/Offline_RL/commit/bc3d728e26d60bce7c65ec91f8b68dfe9a6742db) 一致，六个基线的评估测试和两组回归测试共 16/16 通过，任务已验收。
