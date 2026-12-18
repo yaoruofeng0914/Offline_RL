@@ -3,6 +3,7 @@ import os, sys
 from tqdm import trange
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
+from utils import score_history
 from typing import Any, Dict, Union, Tuple, Optional
 import gym
 import uuid
@@ -180,16 +181,19 @@ def eval_actor(
     return raw
 
 
-def _actor_metrics(env, raw, attacked):
+def _actor_metrics(config, env, raw, attacked):
     metrics = {}
+    normalized = {}
     for suffix, returns in (("raw", raw), ("att", attacked)):
         scores = env.get_normalized_score(returns) * 100.0
+        normalized[suffix] = scores
         metrics.update({
             f"eval/reward_mean_{suffix}": np.mean(returns),
             f"eval/reward_std_{suffix}": np.std(returns),
             f"eval/normalized_score_mean_{suffix}": np.mean(scores),
             f"eval/normalized_score_std_{suffix}": np.std(scores),
         })
+    score_history.capture(config, None, raw, attacked, normalized["raw"], normalized["att"])
     # The original unsuffixed fields always tracked environment rewards.
     for key in ("reward_mean", "reward_std", "normalized_score_mean", "normalized_score_std"):
         metrics[f"eval/{key}"] = metrics[f"eval/{key}_raw"]
@@ -202,7 +206,7 @@ def eval_actor_nsaop(config, env, actor):
         env, actor, config.device, config.eval_episodes, config.corruption_tag,
         drift_config=config if config.eval_attack else None,
     )
-    return _actor_metrics(env, raw, attacked)
+    return _actor_metrics(config, env, raw, attacked)
 
 
 def eval(config, env, actor, eval_attacker=None):
@@ -216,7 +220,7 @@ def eval(config, env, actor, eval_attacker=None):
         env, actor, config.device, config.eval_episodes, config.corruption_tag,
         eval_attacker, config.eval_corruption_rate,
     )
-    return _actor_metrics(env, raw, attacked)
+    return _actor_metrics(config, env, raw, attacked)
 
 
 def return_reward_range(dataset, max_episode_steps):

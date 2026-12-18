@@ -1,4 +1,4 @@
-"""Opt-in paired evaluation of a single numbered checkpoint, without best-of selection."""
+"""Paired evaluation of one checkpoint or all ten, without best-of selection."""
 
 import hashlib
 import json
@@ -10,13 +10,13 @@ from pathlib import Path
 
 import torch
 
-from utils import functions as func
+from utils import functions as func, score_history
 from utils.logger import asdict, configure, dump_params
 from utils.networks import Scalar
 
 
 def requested(config):
-    return (config.eval_epoch is not None or config.eval_seed is not None
+    return (config.eval_all_checkpoints or config.eval_epoch is not None or config.eval_seed is not None
             or getattr(config, "eval_target_return", None) is not None)
 
 
@@ -59,22 +59,62 @@ def _validate(config):
             raise ValueError("Training params.json mismatch: " + ", ".join(mismatch))
 
 
+def _series_setup(config):
+    if not config.eval_only or not config.eval_attack or not config.checkpoint_dir:
+        raise ValueError("All four conditions require --eval_only True --eval_attack True --checkpoint_dir DIR")
+    if config.eval_epoch is not None or getattr(config, "eval_target_return", None) is not None:
+        raise ValueError("Omit --eval_epoch and --eval_target_return when recording all checkpoints")
+    if config.test_attack_mode not in ("", "nsaop"):
+        raise ValueError("Unknown --test_attack_mode for checkpoint evaluation")
+    targets = tuple(getattr(config, "target_returns", (None,)))
+    if hasattr(config, "target_returns") and (
+        not targets or len(set(targets)) != len(targets) or not all(math.isfinite(t) for t in targets)
+    ):
+        raise ValueError("Expected distinct, finite target returns")
+    epochs = score_history.epochs(config)
+    # Prepare the dataset, model and random attacker once through the fixed
+    # entry point. Keep the training corruption mode and training seed intact.
+    setup = copy(config)
+    setup.eval_epoch = epochs[0]
+    if hasattr(config, "target_returns"):
+        setup.eval_target_return = targets[0]
+    setup.test_attack_mode = ""
+    setup.eval_attack_mode = "random"
+    setup.eval_attack_eps = 30 if config.corruption_tag == "rew" else 1
+    missing = [f"policy_{i}.pth" for i in epochs
+               if not (_checkpoint(setup).parent / f"policy_{i}.pth").is_file()]
+    if missing:
+        raise FileNotFoundError("Missing checkpoints: " + ", ".join(missing))
+    _validate(setup)
+    setup._score_epochs = epochs
+    return setup
+
+
 def run(config, test):
     """Use a fresh output directory. Never enter the legacy logger's cleanup path."""
-    _validate(config)
-    root = _checkpoint(config).parent / "fixed_eval"
+    if config.eval_all_checkpoints:
+        setup = _series_setup(config)
+        root = _checkpoint(setup).parent / "checkpoint_scores"
+        prefix = "run_"
+    else:
+        _validate(config)
+        setup = config
+        root = _checkpoint(config).parent / "fixed_eval"
+        prefix = f"epoch_{config.eval_epoch}_"
     root.mkdir(exist_ok=True)
-    out = Path(tempfile.mkdtemp(prefix=f"epoch_{config.eval_epoch}_", dir=str(root)))
+    out = Path(tempfile.mkdtemp(prefix=prefix, dir=str(root)))
+    if config.eval_all_checkpoints:
+        setup._score_dir = out
     logger = configure(str(out), format_strings=["stdout", "log"])
     try:
         dump_params(logger, asdict(config))
-        result = test(config, logger)
-        # Only a completed, finite pair should be picked up by a result collector.
+        result = test(setup, logger)
+        # Only a completed, finite evaluation should be picked up by a result collector.
         payload = json.dumps(result, indent=2, allow_nan=False) + "\n"
         tmp = out / "result.json.tmp"
         tmp.write_text(payload, encoding="utf-8")
         tmp.replace(out / "result.json")
-        logger.info(f"Fixed evaluation saved to {out / 'result.json'}")
+        logger.info(f"Evaluation saved to {out / 'result.json'}")
         return result
     finally:
         logger.close()
@@ -123,41 +163,84 @@ class _ScaledRewardAttacker:
         return self.attacker.attack_rew(reward / self.scale) * self.scale
 
 
+def _condition(config, env, model, evaluate_policy, condition, attacker, target, seed,
+               env_reward_scale, capture=False):
+    cfg = copy(config)
+    cfg.seed = seed
+    cfg.eval_attack = condition != "clean"
+    cfg.test_attack_mode = "nsaop" if condition == "drift" else ""
+    if target is not None:
+        cfg.target_returns = (target,)
+    if capture:
+        cfg._episode_scores = {}
+    if condition in ("random", "adversarial"):
+        if attacker is None:
+            raise ValueError("Missing pointwise evaluation attacker")
+        cfg.eval_attack_mode = condition
+        if cfg.corruption_tag == "rew" and env_reward_scale != 1.0:
+            attacker = _ScaledRewardAttacker(attacker, env_reward_scale)
+    model.eval()
+    func.set_seed(seed, env)
+    metrics = evaluate_policy(cfg, env, model, attacker)
+    cfg.seed = config.seed
+    return cfg, metrics
+
+
+def _evaluate_series(config, env, model, random_attacker, evaluate_policy, env_reward_scale):
+    seed = config.seed if config.eval_seed is None else config.eval_seed
+    targets = tuple(getattr(config, "target_returns", (None,)))
+    adv = copy(config)
+    adv.eval_attack_mode = "adversarial"
+    adv.eval_attack_eps = 1
+    attackers = {
+        "random": random_attacker,
+        "adversarial": func.make_eval_attacker(adv, env, random_attacker.rew_min),
+    }
+    rows, checkpoints = 0, []
+    for epoch in config._score_epochs:
+        config.eval_epoch = epoch
+        digest = _load_weights(config, model, hasattr(config, "target_returns"))
+        checkpoints.append(dict(epoch=epoch, file=_checkpoint(config).name, sha256=digest))
+        for target in targets:
+            for name in score_history.CONDITIONS:
+                cfg, metrics = _condition(config, env, model, evaluate_policy, name,
+                                          attackers.get(name), target, seed, env_reward_scale,
+                                          capture=True)
+                rows += score_history.record(config._score_dir, "scores", cfg, epoch, name,
+                                             metrics, digest=digest, seed=seed)
+    expected = len(checkpoints) * len(targets) * len(score_history.CONDITIONS)
+    if rows != expected:
+        raise ValueError(f"Collected {rows} of {expected} scores")
+    return dict(algorithm=config.alg_type, env=config.env, train_seed=config.seed,
+                eval_seed=seed, corruption_mode=config.corruption_mode,
+                corruption_tag=config.corruption_tag, corruption_seed=config.corruption_seed,
+                checkpoints=checkpoints, targets=list(targets), conditions=list(score_history.CONDITIONS),
+                rows=rows, random_eps=config.eval_attack_eps, adversarial_eps=adv.eval_attack_eps,
+                pointwise_rate=config.eval_corruption_rate,
+                drift_eps_coeff=getattr(config, "nsaop_eps_coeff", 1.0))
+
+
 def evaluate(config, env, model, attacker, evaluate_policy, *, env_reward_scale=1.0):
-    """Load once, then start each condition from the same evaluation seed."""
+    """Load once per epoch, then start each condition from the same evaluation seed."""
+    if config.eval_all_checkpoints:
+        return _evaluate_series(config, env, model, attacker, evaluate_policy, env_reward_scale)
     sequence = hasattr(config, "target_returns")
     target = getattr(config, "eval_target_return", None)
     seed = config.seed if config.eval_seed is None else config.eval_seed
     digest = _load_weights(config, model, sequence)
-    conditions = ["clean"]
+    conditions = {"clean": ("clean", None)}
     if config.eval_attack:
         if config.test_attack_mode == "nsaop":
-            conditions.append("nsaop")
+            conditions["nsaop"] = ("drift", None)
         else:
-            if attacker is None:
-                raise ValueError("Missing pointwise evaluation attacker")
-            if config.corruption_tag == "rew" and env_reward_scale != 1.0:
-                attacker = _ScaledRewardAttacker(attacker, env_reward_scale)
-            conditions.append("pointwise")
+            conditions["pointwise"] = (config.eval_attack_mode, attacker)
 
     scores = {}
-    for condition in conditions:
-        cfg = copy(config)
-        cfg.seed = seed
-        cfg.eval_attack = condition != "clean"
-        cfg.test_attack_mode = "nsaop" if condition == "nsaop" else ""
-        if sequence:
-            cfg.target_returns = (target,)
-        model.eval()
-        func.set_seed(seed, env)
-        metrics = evaluate_policy(cfg, env, model, attacker if condition == "pointwise" else None)
+    for key, (name, active) in conditions.items():
+        _, metrics = _condition(config, env, model, evaluate_policy, name, active,
+                                target, seed, env_reward_scale)
         prefix = f"eval/{target}_" if sequence else "eval/"
-        scores[condition] = {
-            key: float(metrics[prefix + key])
-            for key in ("reward_mean_raw", "reward_std_raw", "normalized_score_mean_raw",
-                        "normalized_score_std_raw", "reward_mean_att", "reward_std_att",
-                        "normalized_score_mean_att", "normalized_score_std_att")
-        }
+        scores[key] = {k: float(metrics[prefix + k]) for k in score_history.METRICS}
 
     return {
         "algorithm": config.alg_type, "env": config.env, "epoch": config.eval_epoch,

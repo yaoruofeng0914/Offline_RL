@@ -19,7 +19,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from utils import fixed_eval
+from utils import fixed_eval, score_history
 import utils.functions as func
 
 from torch.distributions import Normal, TanhTransform, TransformedDistribution
@@ -112,6 +112,7 @@ class TrainConfig:
     nsaop_eps_coeff: float = 1.0
 
     # Optional fixed-checkpoint evaluation (--eval_only True)
+    eval_all_checkpoints: bool = False
     eval_epoch: Optional[int] = None
     eval_seed: Optional[int] = None
 
@@ -935,7 +936,9 @@ def train(config: TrainConfig, logger: Logger):
 
         # Evaluate episode
         if epoch % config.eval_every == 0 and epoch > (config.num_epochs - config.eval_final):
-            eval_log = func.eval(config, env, actor, eval_attacker)
+            eval_log = score_history.training_eval(
+                config, logger, epoch, func.eval, env, actor, eval_attacker,
+            )
             logger.record("epoch", epoch)
             logger.record("epoch_time", epoch_time)
             for k, v in eval_log.items():

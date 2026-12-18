@@ -150,32 +150,6 @@ if [ "$current_batch" -gt 0 ]; then
     draw_progress_bar $completed_jobs $total_jobs
 fi
 
-echo -e "\n\n$total_jobs 项训练任务已全部执行完毕！"
-
-echo "正在自动提取各 Case 的最高分..."
-echo "Environment,Seed,Noise_Type,Attack_Type,UDT_Att,UDT_Raw" > "$SUMMARY_FILE"
-
-for ENV in "${ENVS[@]}"; do
-    for MODE in "${MODES[@]}"; do
-        for TAG in "${TAGS[@]}"; do
-            for SEED in "${SEEDS[@]}"; do
-                LOG_FILE="${LOG_DIR}/${ENV}_${MODE}_${TAG}_${SEED}.txt"
-
-                if [ -f "$LOG_FILE" ]; then
-                    RUN_DIR=$(grep "Logging to" "$LOG_FILE" | awk '{print $NF}')
-                    BEST_ATT="NaN"
-                    BEST_RAW="NaN"
-                    if [ -n "$RUN_DIR" ] && [ -f "${RUN_DIR}/best_score.txt" ]; then
-                        BEST_LINE=$(cat "${RUN_DIR}/best_score.txt")
-                        BEST_ATT=$(echo "$BEST_LINE" | cut -d'_' -f1)
-                        BEST_RAW=$(echo "$BEST_LINE" | cut -d'_' -f2)
-                    fi
-                    CAP_MODE="$(tr '[:lower:]' '[:upper:]' <<< ${MODE:0:1})${MODE:1}"
-                    echo "$ENV,$SEED,$CAP_MODE,$TAG,$BEST_ATT,$BEST_RAW" >> "$SUMMARY_FILE"
-                fi
-            done
-        done
-    done
-done
-
-echo "✅ 收集完成！成绩汇总已保存至: $SUMMARY_FILE"
+echo -e "\n开始汇总每个评估轮次和目标回报的分数"
+python -B utils/score_history.py "$BATCH_DIR" "$SUMMARY_FILE" "$total_jobs" || exit 1
+echo "全部训练评估记录已保存至 $SUMMARY_FILE"

@@ -15,7 +15,7 @@ import numpy as np
 import pyrallis
 import torch
 import wandb
-from utils import fixed_eval
+from utils import fixed_eval, score_history
 import utils.functions as func
 import utils.dt_functions_UDT as dt_func
 
@@ -116,6 +116,7 @@ class TrainConfig:
     use_gating: bool = True  # True = 完整 UDT，False = 全局关闭门控
 
     # Optional fixed-checkpoint evaluation (--eval_only True)
+    eval_all_checkpoints: bool = False
     eval_epoch: Optional[int] = None
     eval_seed: Optional[int] = None
     eval_target_return: Optional[float] = None
@@ -526,7 +527,9 @@ def train(config: TrainConfig, logger: Logger):
         if epoch % config.eval_every == 0 and epoch > (config.num_epochs - config.eval_final):
             model.eval()
             # model.skip_gating = True      # 关闭门控
-            eval_log = dt_func.eval_fn(config, env, model, eval_attacker)
+            eval_log = score_history.training_eval(
+                config, logger, epoch, dt_func.eval_fn, env, model, eval_attacker,
+            )
             # model.skip_gating = False
             model.train()
             logger.record("epoch", epoch)

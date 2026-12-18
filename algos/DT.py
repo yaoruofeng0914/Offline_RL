@@ -15,7 +15,7 @@ import numpy as np
 import pyrallis
 import torch
 import wandb
-from utils import fixed_eval
+from utils import fixed_eval, score_history
 import utils.functions as func
 import utils.dt_functions as dt_func
 
@@ -100,6 +100,7 @@ class TrainConfig:
     test_attack_mode: str = ""          # 设为 "nsaop" 启用
     nsaop_eps_coeff: float = 1.0
     # Optional fixed-checkpoint evaluation (--eval_only True)
+    eval_all_checkpoints: bool = False
     eval_epoch: Optional[int] = None
     eval_seed: Optional[int] = None
     eval_target_return: Optional[float] = None
@@ -347,7 +348,9 @@ def train(config: TrainConfig, logger: Logger):
             if config.test_attack_mode == "nsaop":
                 eval_attacker = None
             model.eval()
-            eval_log = dt_func.eval_fn(config, env, model)
+            eval_log = score_history.training_eval(
+                config, logger, epoch, dt_func.eval_fn, env, model,
+            )
             model.train()
             logger.record("epoch", epoch)
             logger.record("epoch_time", epoch_time)

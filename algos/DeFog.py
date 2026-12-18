@@ -14,7 +14,7 @@ import pyrallis
 import torch
 import wandb
 import math
-from utils import fixed_eval
+from utils import fixed_eval, score_history
 import utils.functions as func
 
 from torch import nn
@@ -106,6 +106,7 @@ class TrainConfig:
     test_attack_mode: str = ""          # 设为 "nsaop" 启用
     nsaop_eps_coeff: float = 1.0
     # Optional fixed-checkpoint evaluation (--eval_only True)
+    eval_all_checkpoints: bool = False
     eval_epoch: Optional[int] = None
     eval_seed: Optional[int] = None
     eval_target_return: Optional[float] = None
@@ -700,6 +701,8 @@ def eval_fn(config, env, model, eval_attacker=None):
         eval_returns_raw = np.array(eval_returns_raw)
         normalized_score_att = env.get_normalized_score(eval_returns_att) * 100
         normalized_score_raw = env.get_normalized_score(eval_returns_raw) * 100
+        score_history.capture(config, target_return, eval_returns_raw, eval_returns_att,
+                              normalized_score_raw, normalized_score_att)
         eval_log.update({
             f"eval/{target_return}_reward_mean_att": np.mean(eval_returns_att),
             f"eval/{target_return}_reward_std_att": np.std(eval_returns_att),
@@ -848,7 +851,9 @@ def train(config: TrainConfig, logger: Logger):
         # validation in the env for the actual online performance
         if epoch % config.eval_every == 0 and epoch > (config.num_epochs - config.eval_final):
             model.eval()
-            eval_log = eval_fn(config, env, model, eval_attacker)
+            eval_log = score_history.training_eval(
+                config, logger, epoch, eval_fn, env, model, eval_attacker,
+            )
             model.train()
             logger.record("epoch", epoch)
             logger.record("epoch_time", epoch_time)

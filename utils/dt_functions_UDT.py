@@ -2,6 +2,7 @@ import os, sys
 
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
+from utils import score_history
 from typing import Any, DefaultDict, Dict, List, Optional, Tuple
 import gym
 import numpy as np
@@ -357,6 +358,8 @@ def eval_fn(config, env, model, eval_attacker=None):
         eval_returns_raw = np.array(eval_returns_raw)
         normalized_score_att = env.get_normalized_score(eval_returns_att) * 100
         normalized_score_raw = env.get_normalized_score(eval_returns_raw) * 100
+        score_history.capture(config, target_return, eval_returns_raw, eval_returns_att,
+                              normalized_score_raw, normalized_score_att)
         eval_log.update({
             f"eval/{target_return}_reward_mean_att": np.mean(eval_returns_att),
             f"eval/{target_return}_reward_std_att": np.std(eval_returns_att),
