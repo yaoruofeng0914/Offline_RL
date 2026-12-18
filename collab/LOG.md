@@ -55,3 +55,12 @@
 ```bash
 conda run -n offline_rl python -B -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.device_count()); print(torch.cuda.get_device_name(0), torch.tensor([1, 2], device='cuda:0').sum().item()) if torch.cuda.is_available() else print('CUDA unavailable')"
 ```
+
+## 2026-12-19（UTC+8） · GPU-001 · SSH 对照完成 · 研究端
+
+- 用户提供的原生 SSH 终端结果显示，激活 `offline_rl` 后 `torch.cuda.is_available()` 返回 True，设备为 NVIDIA GeForce RTX 3090，张量 [1, 2] 在 `cuda:0` 求和得到 3。仅记录摘要。
+- 该结果验证了主机端的最小计算能力。GPU-001 中 Codex 进程看不到受检设备节点，执行环境的设备访问范围值得优先核查。尚未确认具体机制。
+
+## 2026-12-19（UTC+8） · GPU-002 · READY · 研究端
+
+- 发布固定命令对照，先在默认执行环境中验证。如确有需要且审批可用，仅申请单次命令执行并核对结果。不得更改系统设置或启动训练。

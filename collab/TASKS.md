@@ -1,33 +1,31 @@
 # 当前任务
 
-## GPU-001 · 核实实验端的 GPU 访问
+## GPU-002 · 验证 Codex 能否在学校主机上执行最小 CUDA 运算
 
-研究端已从用户提供的 SSH 终端输出确认，主机在查询时可见一张 RTX 3090（24 GiB）。上次 Codex 终端未能与驱动通信。本任务只核查两种执行环境的差异，不预设原因。
+**已知结果** 原生 SSH 激活 `offline_rl` 后能在 RTX 3090 上求和得到 3。GPU-001 中 Codex 进程看不到受检 NVIDIA 设备节点。希望确认能否从 Codex 启动相同计算，并记录成功所需的执行条件。
 
-**接收** 通过 GitHub 连接器读取 `yaoruofeng0914/Offline_RL` 的 `codex-sync` 分支，按 [同步约定](AGENTS.md) 记录读取提交和本任务文件对象 ID。只处理 [项目状态](PROJECT.md) 为 `READY` 且没有同版本回执的 GPU-001。无需克隆仓库。
+**接收** 用户发起同步后，通过 GitHub 连接器读取 `yaoruofeng0914/Offline_RL` 的 `codex-sync` 分支。按 [同步约定](AGENTS.md) 记录读取提交、任务文件对象 ID 并查重。仅处理本编号且 [项目状态](PROJECT.md) 为 `READY` 的任务。
 
-### 只读检查
+### 检查步骤
 
-1. 在学校主机的 Codex 终端执行 `nvidia-smi --query-gpu=name,memory.total --format=csv,noheader`。检查 `/dev/nvidia0`、`/dev/nvidiactl`、`/dev/nvidia-uvm` 是否可见及当前进程的读写权限。只报告设备可见性与权限摘要。记录 `CUDA_VISIBLE_DEVICES` 是未设置、为空还是已设置，不公开变量值。
-2. 查找已有的 `offline_rl` Conda 环境。若存在，使用该环境的 Python 运行下方探测。若无此环境，记录“未找到”，不要用 base 代替。即使第一步失败，也独立检查此项。
-3. 分开记录 GPU 管理工具能否查询设备、PyTorch 能否看到 CUDA、一次极小张量运算是否返回 3。若命令执行被限制，记录限制和未完成项，不推断驱动损坏。不要调整权限或切换到其他主机。
+1. 在学校主机当前 Codex 会话的默认执行环境中运行下方固定命令。若已看到目标卡且求和成功，直接回传，省略第二次运行。
+2. 若 GPU 仍不可见或计算失败，而且本机政策允许申请单次命令审批，通过 Codex 内置审批流程，仅对下方同一条命令申请一次在主机环境中执行的许可。提示用户用途是核对 CUDA 可见性。保持完全相同的 Conda 环境、命令和工作目录。审批未获准或不可用时，记录限制并停止运行命令，不调整设置、不寻找绕过办法。
+3. 分别报告每次实际执行的上下文、设备节点可见性、PyTorch 版本、CUDA 可用性、GPU 数量、型号、张量设备与求和结果。若两次执行未能保持一致，明确说明差异。只报告有证据的结论。
 
 ```bash
 conda run -n offline_rl python -B -c '
-import sys, torch
-print("python", sys.version.split()[0], "torch", torch.__version__)
-print("torch_cuda_build", torch.version.cuda)
-available = torch.cuda.is_available()
-print("cuda_available", available, "device_count", torch.cuda.device_count())
-if available:
-    print("device", torch.cuda.get_device_name(0))
+import os, torch
+print("nodes", [os.path.exists("/dev/" + n) for n in ("nvidia0", "nvidiactl", "nvidia-uvm")])
+ok = torch.cuda.is_available()
+print("torch", torch.__version__, "cuda_available", ok, "count", torch.cuda.device_count())
+if ok:
     x = torch.tensor([1, 2], device="cuda:0")
-    print("gpu_sum", x.sum().item())
+    print("device", torch.cuda.get_device_name(0), x.device, "sum", x.sum().item())
 '
 ```
 
-### 回执与停止条件
+### 回执与边界
 
-- 在 [反馈日志](LOG.md) 追加 UTC 时间、任务编号、读取提交、任务文件对象 ID、各项检查结论、脱敏错误摘要及下一步。不要公开主机名、绝对路径、完整终端输出、设备标识符或凭据。
-- 同步更新 [项目状态](PROJECT.md) 的本轮结果和下一步。已取得检查结果记 `REPORTED`，无法开展检查记 `BLOCKED`。保留 SSH 侧已确认的事实。只提交这两份文档到 `codex-sync`，回读确认后停止。
-- 不使用 sudo，不修改本机工程、依赖、系统设置或驱动，不重启，不启动训练、评估或其他实验。除上述一次小张量求和外不运行计算负载。
+- 通过条件为实际在 RTX 3090 的 `cuda:0` 上求和得到 3。注明默认执行通过、单次审批后通过、检测失败或未能验证。不要将 SSH 结果当作 Codex 测试结果。
+- 只在 [反馈日志](LOG.md) 追加脱敏结果，并更新 [项目状态](PROJECT.md)。记录时间、读取提交、任务文件对象 ID、审批情况、各项结果和建议。状态使用 `REPORTED` 或 `BLOCKED`。仅提交这两份文档至 `codex-sync`，回读后停止。
+- 不使用 sudo，不改权限或沙箱配置，不申请长期授权，不安装依赖，不修改实验工程，不运行模型训练或评估。不得发布原始终端输出、主机信息、凭据或本地路径。

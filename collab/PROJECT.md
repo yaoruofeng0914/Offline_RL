@@ -10,17 +10,17 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | 已验收 Codex 端 GPU 诊断，等待 SSH 原生终端对照 |
-| 最近任务 | [GPU-001](TASKS.md) |
-| 当前状态 | `VERIFIED`（诊断记录通过核验，CUDA 计算尚未通过） |
-| 最近完成 | 已核对[实验端回执 55a6706](https://github.com/yaoruofeng0914/Offline_RL/commit/55a67063f527ca8162d7b44081b9f4f5a2ea9020)。任务版本匹配，回执只涉及进度与日志 |
+| 当前阶段 | 原生 SSH 已通过 GPU 运算检查，正在核实学校端 Codex 的可用执行方式 |
+| 当前任务 | [GPU-002](TASKS.md) |
+| 当前状态 | `READY` |
+| 最近完成 | 原生 SSH 激活 `offline_rl` 后，PyTorch 识别到 RTX 3090，张量在 `cuda:0` 上求和得到 3。与[GPU-001 回执](https://github.com/yaoruofeng0914/Offline_RL/commit/55a67063f527ca8162d7b44081b9f4f5a2ea9020)的结果存在差异 |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 实验端本次未能通过终端直接连接 GitHub，未完成协作副本克隆。不能据此认定原工程可直接拉取或推送代码 |
 | 代码基线 | [a946e00](https://github.com/yaoruofeng0914/Offline_RL/commit/a946e0029de2aa1ec1947f760b8ab2a78afad974) 为本次验收时的远端 main。实验端本地工程版本待核实 |
-| 实验资源 | 仅使用指定 Ubuntu 主机。原生 SSH 终端可查询一张 RTX 3090（24 GiB），此处尚未核实 PyTorch 的 GPU 计算 |
-| Codex 诊断 | `offline_rl` 为 Python 3.8.20、PyTorch 2.4.1+cu124。三个受检 NVIDIA 设备节点均不可见，CUDA 可用性为 False，可见设备数为 0，未运行张量求和 |
-| 下一步 | 在原生 SSH 终端以同一个 `offline_rl` 环境执行[对照检查](LOG.md)。若成功，优先核对 Codex 执行环境对设备的访问范围。若失败，保留错误摘要排查主机端 Python 环境 |
-| 当前边界 | 不自动重跑 GPU-001，不改工程、依赖、驱动和系统设置，不启动训练或评估 |
+| 实验资源 | 一台 Ubuntu 主机，一张 RTX 3090（24 GiB）。SSH 端已验证基础 CUDA 运算，尚未验证训练 |
+| Codex 诊断 | GPU-001 中 `offline_rl` 为 Python 3.8.20、PyTorch 2.4.1+cu124。三个受检 NVIDIA 设备节点不可见，PyTorch 可见设备数为 0 |
+| 下一步 | 学校端 Codex 运行一次固定检查。如默认环境仍不可用且本机策略允许，仅对该命令请求一次性审批，比较结果。未获准则记录限制并停止 |
+| 当前边界 | 仅检查设备与最小张量运算，不改工程、依赖、权限配置或驱动，不启动训练或评估 |
 
 ## 协作方式
 
@@ -35,3 +35,4 @@
 - 2026-12-19 选定本仓库，分离协作记录与原始代码。完成协作分支初始化。
 - 2026-12-19 完成 `SYNC-001` 验收。可使用 GitHub 连接器交换任务和脱敏反馈。实验环境仍待核实。
 - 2026-12-19 完成 `GPU-001` 诊断记录验收。确认 SSH 终端与 Codex 端的 GPU 可见性存在差异，具体原因待对照。
+- 2026-12-19 原生 SSH 的 `offline_rl` 环境通过 PyTorch CUDA 求和检查。已记录脱敏结果。
