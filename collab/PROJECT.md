@@ -14,9 +14,9 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | EVAL-002 第二版已覆盖单个检查点评估和十个检查点的完整分数记录。学校端 CPU 复测 31/31 通过，无跳过 |
+| 当前阶段 | EVAL-002 第二版已验收。九个算法的单轮评估和十个检查点分数留存都通过学校端 CPU 复测 |
 | 最近任务 | [EVAL-002 · 第二版 · 十个检查点分数留存](TASKS.md) |
-| 当前状态 | `REPORTED` |
+| 当前状态 | `VERIFIED` |
 | 最近完成 | [dev 提交 5c3ff72](https://github.com/yaoruofeng0914/Offline_RL/commit/5c3ff727e61e392b0d803857dae804a70d271596) 在九个训练入口逐轮记录所有目标回报和每个回合的分数。训练后可单独运行四种测试条件的评估。UDT 批次汇总保留逐轮逐目标记录。详见[评估与文件说明](https://github.com/yaoruofeng0914/Offline_RL/blob/5c3ff727e61e392b0d803857dae804a70d271596/docs/fixed_eval.md) |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端在 EVAL-001 中获准后通过终端 Git 抓取 dev 并快进独立工作区。协作文档通过 GitHub 连接器同步 |
@@ -25,9 +25,9 @@
 | 本地存储 | 候选检查点 43,371 个，约 167.02 GB。所统计文件按长度合计约 173.4 GB，未去重。磁盘可用约 545 GB |
 | 实验资源 | 指定一台 Ubuntu 主机，一张 RTX 3090（24 GiB）。`offline_rl` 环境为 Python 3.8.20、PyTorch 2.4.1+cu124。原生 SSH 与获批的 Codex 命令均通过基础 CUDA 运算检查 |
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
-| 验证范围 | 研究端 CPU 合成测试 31/31 通过。新增 7 项覆盖十个检查点、四种测试条件、目标回报分离、逐回合记录、缺失检查点及中断。另用 54 组模拟 UDT 训练日志核对 1080 行汇总记录。学校端在 `5c3ff72` 核对十轮主测试的 520 行合成记录，单轮及全部回归测试通过 |
+| 验证范围 | 研究端和学校端各通过 31/31 项 CPU 测试。学校端在 `5c3ff72` 上核对十轮主测试的 520 行合成记录，轮次、目标回报和条件组合无缺项或重复。模拟中断后保留已完成的行。研究端另用 54 组模拟 UDT 日志核对 1080 行汇总记录 |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 研究端核验第二版回执。正式重训前需核对数据、缓存、训练配置、模型保存和磁盘预算。尚未下发训练任务 |
+| 下一步 | 建议正式重训前先核查数据与缓存路径、训练配置、检查点保存和磁盘预算，并复查 DT 训练期间普通攻击器的传递和 CQL 非正交初始化。当前没有待执行任务，未下发训练计划 |
 | 当前边界 | 没有确定主表计分规则。旧版 best 文件仅保留兼容用途。测试为临时初始化的小模型和合成环境，未加载真实数据或训练好的权重，未启动训练或正式评估 |
 
 ## 协作方式
@@ -53,3 +53,4 @@
 - 2026-12-19 已核对 EVAL-001 [实验端回执 8239137](https://github.com/yaoruofeng0914/Offline_RL/commit/8239137e7a518d19d83ddb0b94747d990be5d34a)。学校端与 [dev 提交 a09b141](https://github.com/yaoruofeng0914/Offline_RL/commit/a09b14119f6735852a6a3605031d10f3e65227ba) 一致，30/30 个 CPU 单步测试组合通过，任务已验收。
 - 2026-12-19 已核对 CONFIG-001 [实验端回执 6fe95a6](https://github.com/yaoruofeng0914/Offline_RL/commit/6fe95a6929792629db8ed4a706452a50c1634691)。学校端与 [dev 提交 4aa9325](https://github.com/yaoruofeng0914/Offline_RL/commit/4aa93250afa505f4283ef173244eead8edd363df) 一致，配置测试 4/4、评估开关回归测试 5/5 通过，任务已验收。
 - 2026-12-19 已核对 EVAL-001B [实验端回执 6a35fb6](https://github.com/yaoruofeng0914/Offline_RL/commit/6a35fb6c5244a8c8c7d703e68c2b7dfca906adaa)。学校端与 [dev 提交 bc3d728](https://github.com/yaoruofeng0914/Offline_RL/commit/bc3d728e26d60bce7c65ec91f8b68dfe9a6742db) 一致，六个基线的评估测试和两组回归测试共 16/16 通过，任务已验收。
+- 2026-12-19 已核对 EVAL-002 第二版[实验端回执 eb0e641](https://github.com/yaoruofeng0914/Offline_RL/commit/eb0e64168cb5a1faae3d93e836a1063f12efec15)。学校端与 [dev 提交 5c3ff72](https://github.com/yaoruofeng0914/Offline_RL/commit/5c3ff727e61e392b0d803857dae804a70d271596) 一致，31/31 项测试通过，520 行合成记录完整，任务已验收。主表计分规则留待后续决定。
