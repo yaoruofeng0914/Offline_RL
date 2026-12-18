@@ -1,4 +1,34 @@
 #!/bin/bash
+
+usage() {
+    echo "Usage: bash train_UDT.sh [--variant full|wo_gating|wo_weighting|wo_both] [--dry-run]"
+    echo "Default: full. Dry runs only print commands and preview paths."
+}
+
+VARIANT=full
+DRY_RUN=0
+while (( $# )); do
+    case "$1" in
+        --variant)
+            if (( $# < 2 )); then usage >&2; exit 2; fi
+            VARIANT=$2
+            shift 2
+            ;;
+        --dry-run) DRY_RUN=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+done
+
+# All four variants retain the UDT architecture.
+case "$VARIANT" in
+    full)         GATING=True;  WEIGHTING=True ;;
+    wo_gating)    GATING=False; WEIGHTING=True ;;
+    wo_weighting) GATING=True;  WEIGHTING=False ;;
+    wo_both)      GATING=False; WEIGHTING=False ;;
+    *) usage >&2; exit 2 ;;
+esac
+
 ENVS=(
 "door-expert-v0"
 "halfcheetah-medium-replay-v2"
@@ -27,8 +57,17 @@ SEEDS=(
 2026
 )
 
-LOG_DIR="full_logs_udt"          # 改为                                               UDT 日志目录
-mkdir -p "$LOG_DIR"
+# The Python logger puts params and checkpoints under <logdir>/UDT/<env>/...
+VARIANT_DIR="results/udt_runs/$VARIANT"
+if (( DRY_RUN )); then
+    BATCH_DIR="$VARIANT_DIR/preview"
+else
+    mkdir -p "$VARIANT_DIR" || exit 1
+    BATCH_DIR=$(mktemp -d "$VARIANT_DIR/batch.XXXXXXXX") || exit 1
+    mkdir "$BATCH_DIR/logs" || exit 1
+fi
+LOG_DIR="$BATCH_DIR/logs"
+SUMMARY_FILE="$BATCH_DIR/UDT_Summary_Scores.csv"
 
 MAX_PARALLEL=6
 current_batch=0
@@ -36,7 +75,9 @@ completed_jobs=0
 
 total_jobs=$(( ${#ENVS[@]} * ${#MODES[@]} * ${#TAGS[@]} * ${#SEEDS[@]} ))
 
+echo "UDT $VARIANT (gating=$GATING, uncertainty_weighting=$WEIGHTING)"
 echo "日志目录: $LOG_DIR"
+echo "汇总文件: $SUMMARY_FILE"
 echo "计划运行总任务数: $total_jobs"
 echo ""
 
@@ -56,7 +97,9 @@ draw_progress_bar() {
     printf "\r[${_bar}${_space}] ${_percent}%% (${_progress}/${_total}) 正在运行中..."
 }
 
-draw_progress_bar $completed_jobs $total_jobs
+if (( ! DRY_RUN )); then
+    draw_progress_bar $completed_jobs $total_jobs
+fi
 
 for ENV in "${ENVS[@]}"; do
     for MODE in "${MODES[@]}"; do
@@ -65,21 +108,24 @@ for ENV in "${ENVS[@]}"; do
 
                 LOG_FILE="${LOG_DIR}/${ENV}_${MODE}_${TAG}_${SEED}.txt"
 
-                # 关键：添加 --test_attack_mode nsaop，启用训练时 NSAOP 评估
-                python algos/UDT.py \
-                    --env "$ENV" \
-                    --seed "$SEED" \
-                    --corruption_mode "$MODE" \
-                    --corruption_tag "$TAG" \
-                    --corruption_rate 0.3 \
-                    --eval_attack True \
-                    --test_attack_mode "nsaop" \
-                    --use_wandb 0 \
-                    --save_model True \
-                    --use_udt True \
-                    --use_uncertainty_weighting True\
-                    --use_gating False\
-                    > "$LOG_FILE" 2>&1 &
+                cmd=(
+                    python -B algos/UDT.py
+                    --env "$ENV" --seed "$SEED"
+                    --corruption_mode "$MODE" --corruption_tag "$TAG"
+                    --corruption_rate 0.3
+                    --eval_attack True --test_attack_mode nsaop
+                    --use_wandb 0 --save_model True
+                    --use_udt True
+                    --use_gating "$GATING"
+                    --use_uncertainty_weighting "$WEIGHTING"
+                    --logdir "$BATCH_DIR"
+                )
+                if (( DRY_RUN )); then
+                    printf '%q ' "${cmd[@]}"
+                    printf '> %q 2>&1\n' "$LOG_FILE"
+                    continue
+                fi
+                "${cmd[@]}" > "$LOG_FILE" 2>&1 &
 
                 let current_batch++
 
@@ -95,6 +141,9 @@ for ENV in "${ENVS[@]}"; do
         done
     done
 done
+if (( DRY_RUN )); then
+    exit 0
+fi
 if [ "$current_batch" -gt 0 ]; then
     wait
     completed_jobs=$((completed_jobs + current_batch))
@@ -103,11 +152,8 @@ fi
 
 echo -e "\n\n$total_jobs 项训练任务已全部执行完毕！"
 
-# 表头列名改为 UDT
 echo "正在自动提取各 Case 的最高分..."
-SUMMARY_FILE="UDT_Summary_Scores.csv"
-
-echo "Environment,Seed,Noise_Type,Attack_Type,UDT_Att,UDT_Raw" > $SUMMARY_FILE
+echo "Environment,Seed,Noise_Type,Attack_Type,UDT_Att,UDT_Raw" > "$SUMMARY_FILE"
 
 for ENV in "${ENVS[@]}"; do
     for MODE in "${MODES[@]}"; do
@@ -125,7 +171,7 @@ for ENV in "${ENVS[@]}"; do
                         BEST_RAW=$(echo "$BEST_LINE" | cut -d'_' -f2)
                     fi
                     CAP_MODE="$(tr '[:lower:]' '[:upper:]' <<< ${MODE:0:1})${MODE:1}"
-                    echo "$ENV,$SEED,$CAP_MODE,$TAG,$BEST_ATT,$BEST_RAW" >> $SUMMARY_FILE
+                    echo "$ENV,$SEED,$CAP_MODE,$TAG,$BEST_ATT,$BEST_RAW" >> "$SUMMARY_FILE"
                 fi
             done
         done
