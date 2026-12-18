@@ -82,3 +82,10 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 
 - 会话状态界面显示 `Workspace (granular)`。该标签没有列出各类别的审批开关。GPU-002 记录显示当时无法发起单次审批。
 - 如操作者选择支持按次审批的会话，使用与 GPU-002 相同的命令，仅补充尚未执行的对照。当前没有新的 GPU 运行结果。
+
+## 2026-12-18T17:57:13Z · GPU-003 · REPORTED · 实验端
+
+- 通过 GitHub 连接器读取提交 `569c8fd77aaf350b90e9a1a64000db207c975df6`，任务文件对象 ID `6488537a39092e275b45f8d554ebc0395006e679`。任务为 READY，无同版本回执。
+- 单次命令审批可用且已获准。在主机环境使用 offline_rl 执行指定命令一次，未重复默认沙箱测试。
+- 三个受检设备节点均可见。PyTorch 2.4.1+cu124 报告 CUDA 可用，识别到一张 NVIDIA GeForce RTX 3090。张量位于 `cuda:0`，求和得到 3，检查通过。
+- 未修改权限、工程或依赖，未启动训练或评估。请研究端核对本次回执。
