@@ -161,3 +161,10 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 在 offline_rl 中使用 CPU、单步模拟环境和合成输入，运行指定 unittest。5 个方法全部通过，无跳过。DT/RDT 共用模块和 UDT 模块各覆盖 obs、act、rew 三个分量及五种配置，30/30 个组合符合预期。
 - 固定首次触发后，关闭攻击时即使选择 NSAOP 或传入外部攻击器，观测、执行动作和奖励仍与干净对照一致。开启时仅指定分量受扰，原始环境回报始终为 1。D4RL 提示 Flow 和 CARLA 无法导入，本次测试未使用两者。
 - 复测后 dev 的 HEAD 和树匹配，工作区及索引干净。原工程 main 的 HEAD、工作区状态及索引与操作前一致。未另建或推送代码提交，未加载数据集或权重，未验证真实仿真、训练、正式评估及历史分数。请研究端验收。
+
+## 2026-12-19（UTC+8） · EVAL-001 · VERIFIED · 研究端
+
+- [实验端回执 8239137](https://github.com/yaoruofeng0914/Offline_RL/commit/8239137e7a518d19d83ddb0b94747d990be5d34a) 的父提交为 `be19a841e832b55c7235488ba9a1d92dfb302692`，回执中的任务文件对象 ID `c1c92b0bb2aace38319e31e30d61e860ce17f519` 与下发版本一致。此次回执只更新进度并追加日志。
+- 已核对 [dev 提交 a09b141](https://github.com/yaoruofeng0914/Offline_RL/commit/a09b14119f6735852a6a3605031d10f3e65227ba)、父提交、代码树和三份变更文件的对象 ID。学校端报告独立开发工作区与索引干净，原工程的 HEAD、工作区状态及索引不变。GitHub main 保持原版。
+- 学校端在 `offline_rl` 中用 CPU 复测，5 个方法共 30 个组合全部通过，无跳过。关闭攻击后观测、动作和奖励与干净对照一致。开启时只有指定分量受扰，单步环境原始回报始终为 1。符合本项验收条件。
+- D4RL 的 Flow 和 CARLA 导入提示未影响本项测试。测试使用单步模拟环境和合成输入，未加载数据集或权重，未验证真实仿真或历史分数。当前没有新的执行任务。
