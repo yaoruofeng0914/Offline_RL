@@ -37,3 +37,11 @@
 - 用户提供的 SSH 终端输出显示一张 NVIDIA GeForce RTX 3090，总显存 24576 MiB（24 GiB）。该次查询成功，未对目标 Python 环境作任何推断。
 - 上一次 Codex 终端查询失败，原因尚未确定。已下发 GPU-001，核查 Codex 中的设备可见性与目标环境的 CUDA 计算能力。
 - 仅发布脱敏摘要，未上传终端截图。未更改实验工程或启动训练。
+
+## 2026-12-18T17:38:21Z · GPU-001 · REPORTED · 实验端
+
+- 通过 GitHub 连接器读取提交 `322d88b1d1caee5d244dc9a613c856858421f5b3`，任务文件对象 ID `a6396dabd3f8802faa7792de3f192bfec864bbd8`。任务为 READY，无同版本回执。
+- SSH 侧此前可见一张 RTX 3090（24 GiB）。本次 Codex 终端中，nvidia-smi 无法与驱动通信，未取得设备信息。三个受检设备节点均不可见，当前进程的读写检查均未通过。CUDA_VISIBLE_DEVICES 未设置。
+- 已找到并使用 offline_rl 环境。Python 3.8.20，PyTorch 2.4.1+cu124，构建使用 CUDA 12.4。NVML 初始化失败，torch.cuda.is_available() 返回 False，可见设备数为 0。
+- 因 CUDA 不可用，未执行 GPU 张量求和，无法验证结果是否为 3。未修改工程、依赖、系统设置或驱动，未启动训练或评估。
+- 两端可见性差异的原因待核实。建议研究端核对两种会话的设备访问范围，再决定是否复测。
