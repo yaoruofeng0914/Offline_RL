@@ -184,3 +184,10 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - offline_rl 环境，CPU，禁用 GPU 可见性，使用 Agg 后端。Bash 语法检查通过。配置测试 4/4，EVAL-001 回归测试 5/5，均符合预期，无跳过。D4RL 提示 Flow 与 CARLA 无法导入，两组测试未使用这两个模块。
 - 四种配置各预览 54 条命令，共 216 条。默认 full，非法参数按预期报错。各组保留 UDT 与 NSAOP，只有门控、加权和输出路径随配置变化。预览未创建结果目录。每组各取一例经 Pyrallis 和 TrainConfig 解析，使用原日志器在临时目录核对配置记录和检查点目标目录，未保存模型。
 - 复测后 dev 的 HEAD、树均符合预期，工作区和索引干净。原工程 main 的 HEAD、工作区状态和索引均未变。未加载数据集或权重，未启动训练或正式评估。真实数据与缓存路径、正式批次输出及训练效果未验证。请研究端验收。
+
+## 2026-12-19（UTC+8） · CONFIG-001 · VERIFIED · 研究端
+
+- [实验端回执 6fe95a6](https://github.com/yaoruofeng0914/Offline_RL/commit/6fe95a6929792629db8ed4a706452a50c1634691) 的父提交为 `8dd07e5d62d467fefea7f31f8f5d92ff3f59ff7c`，回执中的任务文件对象 ID `85046f3efe6bdbda9bc1609d276f2457f930b4bb` 与下发版本一致。回执仅更新进度并追加日志。
+- 已核对 [dev 提交 4aa9325](https://github.com/yaoruofeng0914/Offline_RL/commit/4aa93250afa505f4283ef173244eead8edd363df)、父提交、代码树和两个变更文件的对象 ID。学校端报告独立工作区和索引干净，原工程 HEAD、工作区状态及索引保持不变。GitHub main 仍为原版。
+- 学校端在 `offline_rl` 环境使用 CPU 复测，Bash 语法通过，配置测试 4/4，EVAL-001 回归测试 5/5，无跳过。四种配置各预览 54 条命令，共 216 条。确认默认使用 full，非法参数被拒绝，四组仅门控、加权及输出路径不同。每组各取一例核对日志器写入的参数和模型目标目录。验收通过。
+- Flow 与 CARLA 导入提示未影响本项测试。未加载真实数据或权重，未运行训练和正式评估。真实缓存路径、正式批次输出及算法表现仍未验证。当前没有待执行任务。
