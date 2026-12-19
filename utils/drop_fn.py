@@ -38,7 +38,7 @@ class DropFn:
         self.size = size
         self.step_count = 0
         self.traj_sp = np.append(traj_sp, size - 1)
-        self.dropmask = np.ones((size,), dtype=np.bool8)
+        self.dropmask = np.ones((size,), dtype=np.bool_)
         self.dropstep = np.zeros((size,), dtype=np.int32)
         self.update_interval = update_interval
         self.rng = rng
