@@ -1024,3 +1024,10 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 另核对诊断计划，八个算法各有两项不同作业，日志路径独立，训练与污染种子为 (2,13) 和 (3,13)，与正式清单无重复。根据学校端回执，单卡 Hopper 10% 子集 Random-Obs 共 16/16 项通过，16 × 10 轮 × 10 次更新 = 1,600 次更新，损失均有限。缓存创建 1 次、命中 15 次，受扰行均为 9,865，源文件未变。每项编号 1 至 10，共 160 份模型的索引、摘要及严格回读通过。训练期评估关闭，分数 0 条。权重和原始日志保留在学校端，研究端未直接回读权重。
 - 八组均满足两条 started 早于首条 succeeded、两项成功及批次完成的要求。启动器在创建子进程前记录 started，在结果校验后记录 succeeded。日志重叠包含启动和校验开销。GPU 采样仅在 RBC、CQL、RIQL 三组观察到两个计算进程，DeFog、BC 采样瞬间为零，RDT、DT、UWMSG 无样本。采样未逐 PID 关联。按原任务验收双进程调度和模型保存，不据此推断全部算法的 CUDA 计算重叠、加速比或长程稳定性。
 - 正式进度仍为 1/2,520。本次未修改代码，未下发新任务，未启动正式训练、PBC 或队列。
+
+## 2026-12-20（UTC+8） · TRAIN-016 · 研究端脚本检查通过 · TRAIN-016-START 待触发
+
+- 用户要求一次启动、实时查看总进度、退出 Codex 后独立运行。基于 [TRAIN-015-VERIFY](https://github.com/yaoruofeng0914/Offline_RL/blob/034b170ff6004a74d8b2eb3ffd9591aded2732db/collab/TASKS.md) 已验收的 [train-015 f943ad5](https://github.com/yaoruofeng0914/Offline_RL/commit/f943ad5cb9dea9d7e2763dbbd45f6dfcc6eda7f3) 建立 [TRAIN-016 fa87878](https://github.com/yaoruofeng0914/Offline_RL/commit/fa87878be0379b1818f5d752f8cd6074c9cd88d8)，树 `b6fab69de47bdc9b99bcaf0ededa2ec4a24f1e57`。仅新增 [train_queue.py](https://github.com/yaoruofeng0914/Offline_RL/blob/fa87878be0379b1818f5d752f8cd6074c9cd88d8/train_queue.py)、测试并更新[启动和查看说明](https://github.com/yaoruofeng0914/Offline_RL/blob/fa87878be0379b1818f5d752f8cd6074c9cd88d8/docs/benchmark_training.md)，未修改算法、调度器和正式清单。未合入 dev 或 main。
+- 第一阶段用单卡两个进程跑完其余 503 项即停。进度页每 5 秒按成功记录去重，已验收的 BENCH-001 单列计入总数。初始状态为新增 0/503、第一组 1/504、五组总计 1/2,520。关闭查看页不会终止训练。重启沿用原调度器的复核与跳过逻辑，未完成作业从头训练。
+- 研究端 Python 3.12.16、PyTorch 2.4.1+cpu、NumPy 1.26.4，D4RL 和 W&B 使用导入替身。通过队列 4/4、启动器 11/11、训练完整性 12/12、Clean 5/5、缓存 8/8。两阶段预览分别为 503 和 2,016 项，均为双进程、0 条分数。小清单模拟测试覆盖重复启动、退出查看、失败停止与恢复、阶段隔离、损坏尾行读取及阶段二累计计数。另在独立伪终端关闭前台，两个模拟作业继续运行并完成全批。
+- 研究端无 tmux 和学校端 GPU，验证使用原生 Linux 独立会话。真实 tmux、输入路径、资源、退出登录后的系统策略和长程训练仍需在学校端核实。仅准备 [TRAIN-016-START](TASKS.md)，未触发正式执行、后四组或 PBC。实际训练记录及权重留在学校端。
