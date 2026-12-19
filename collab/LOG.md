@@ -936,3 +936,10 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 学校端报告 Hopper 10% 子集、调试种子 (2, 13)、单卡串行 16/16，耗时 56.33 秒。Clean 无污染缓存调用记录，Random-Obs 创建 1 次、复用 7 次，键、行数及摘要一致。日志汇总改按完成标记后收齐 16 项，无重复训练。160 份模型全部通过严格加载和摘要核对，受检损失、梯度及策略参数有限，训练期评估与环境步进均无调用，训练期分数 0 条。
 - 16 项各 10 次更新合计 160 次。按含 CUDA 梯度的优化器调用计，DT、RDT、DeFog、BC、RBC 每步各 1 次，CQL、RIQL、UWMSG 各 3 次。两种条件共 2 × 10 × (5 + 3 × 3) = 280 次，与回执一致。
 - GPU 运行和模型文件依据学校端回执验收，研究端未取回实际权重、数据或原始日志。验收限于上述两种条件的限步训练和保存流程。未合并分支或安排新任务，正式训练进度仍为 1/2,520。
+
+## 2026-12-20（UTC+8） · BENCH-002 · READY · 研究端
+
+- 用户决定先测单卡并行效率。[TRAIN-014-VERIFY](https://github.com/yaoruofeng0914/Offline_RL/blob/42be9aa33439f749889750245da8781c9baf1b4d/collab/TASKS.md) 已验收。从 [train-014 cfa3ac7](https://github.com/yaoruofeng0914/Offline_RL/commit/cfa3ac7cf9ba7b4535800d5a226ef50e73638781) 建立 [bench-002 e39c2b2](https://github.com/yaoruofeng0914/Offline_RL/commit/e39c2b267ee8e3fa7af2fc0accb96eb3d71c6dc9)，树 `81693a454aeb8cb44ecdac9ccf36ebff5356fddf`。仅新增 [benchmark_parallel.py](https://github.com/yaoruofeng0914/Offline_RL/blob/e39c2b267ee8e3fa7af2fc0accb96eb3d71c6dc9/benchmark_parallel.py) 和 [test_benchmark_parallel.py](https://github.com/yaoruofeng0914/Offline_RL/blob/e39c2b267ee8e3fa7af2fc0accb96eb3d71c6dc9/tests/test_benchmark_parallel.py)，未修改训练器、算法、正式清单或其他分支代码。
+- 在 Python 3.12.16、PyTorch 2.4.1+cpu、NumPy 1.26.4 环境核对原有 55 份相关文件与父提交一致，D4RL 和 W&B 使用导入替身。新增两文件通过 Python 3.8 语法检查。首次测试中临时输入目录未创建、错误消息断言与实际不符，修正测试后补充子进程失败、外部占卡和并行重叠检查。最终新增测试 10/10、启动器 6/6、训练完整性 12/12、Clean 5/5 通过，无跳过。
+- 本地用真实 CPU 子进程检查 1、2、4 个进程调度和失败传播。合成小样本使用 DT 实际训练与保存流程，预热与复用各 10 次更新，按预期建立并命中同一缓存，检查点核验通过，未触发环境步进。模拟资源采样检查统计、外部占用和缺少并行重叠时拒绝结果。默认预览为 3 轮 9 组，四个固定训练种子各出现 9 次。
+- 学校端按[当前任务](TASKS.md)在用户触发后先自检，再使用同一张 RTX 3090 和 Hopper 10% 子集。计时范围为 DT Random-Obs、36 项各 5,000 次更新，预期 360 份编号模型、0 条训练期分数。另有 1 项 50 次更新的预热。尚未获得真实 GPU 吞吐量、显存或稳定性数据。正式进度仍为 1/2,520，未启动正式训练或 PBC。
