@@ -1,17 +1,26 @@
 #!/bin/bash
 
 usage() {
-    echo "Usage: bash train_UDT.sh [--variant full|wo_gating|wo_weighting|wo_both] [--dry-run]"
-    echo "Default: full. Dry runs only print commands and preview paths."
+    echo "Usage: bash train_UDT.sh [--variant full|wo_gating|wo_weighting|wo_both] [--corruption-seed N] [--dry-run]"
+    echo "Defaults are full and corruption seed 0. Dry runs only print commands and preview paths."
 }
 
 VARIANT=full
+CORRUPTION_SEED=0
 DRY_RUN=0
 while (( $# )); do
     case "$1" in
         --variant)
             if (( $# < 2 )); then usage >&2; exit 2; fi
             VARIANT=$2
+            shift 2
+            ;;
+        --corruption-seed|--corruption_seed)
+            if (( $# < 2 )) || [[ ! $2 =~ ^[0-9]{1,10}$ ]] || (( 10#$2 > 4294967295 )); then
+                echo "Expected a corruption seed from 0 to 4294967295" >&2
+                exit 2
+            fi
+            CORRUPTION_SEED=$((10#$2))
             shift 2
             ;;
         --dry-run) DRY_RUN=1; shift ;;
@@ -75,7 +84,7 @@ completed_jobs=0
 
 total_jobs=$(( ${#ENVS[@]} * ${#MODES[@]} * ${#TAGS[@]} * ${#SEEDS[@]} ))
 
-echo "UDT $VARIANT (gating=$GATING, uncertainty_weighting=$WEIGHTING)"
+echo "UDT $VARIANT (gating=$GATING, uncertainty_weighting=$WEIGHTING, corruption_seed=$CORRUPTION_SEED)"
 echo "日志目录: $LOG_DIR"
 echo "汇总文件: $SUMMARY_FILE"
 echo "计划运行总任务数: $total_jobs"
@@ -112,7 +121,7 @@ for ENV in "${ENVS[@]}"; do
                     python -B algos/UDT.py
                     --env "$ENV" --seed "$SEED"
                     --corruption_mode "$MODE" --corruption_tag "$TAG"
-                    --corruption_rate 0.3
+                    --corruption_rate 0.3 --corruption_seed "$CORRUPTION_SEED"
                     --eval_attack True --test_attack_mode nsaop
                     --use_wandb 0 --save_model True
                     --use_udt True

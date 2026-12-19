@@ -41,6 +41,17 @@ class UDTConfigTest(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(self.preview(*args, expected_status=2), [])
 
+    def test_corruption_seed_is_explicit_and_independent(self):
+        commands = self.preview("--corruption-seed", "13")
+        self.assertEqual(len(commands), 54)
+        for cmd in commands:
+            options = dict(zip(cmd[3:-3:2], cmd[4:-3:2]))
+            self.assertEqual(options["--corruption_seed"], "13")
+            self.assertEqual(options["--seed"], "2026")
+        for value in ("-1", "1.5", "4294967296", ""):
+            self.preview("--corruption-seed", value, expected_status=2)
+        self.preview("--corruption-seed", expected_status=2)
+
     def test_launch_grid(self):
         reference = None
         logs = set()
@@ -62,6 +73,7 @@ class UDTConfigTest(unittest.TestCase):
                     self.assertEqual(opts["--eval_attack"], "True")
                     self.assertEqual(opts["--test_attack_mode"], "nsaop")
                     self.assertEqual(opts["--save_model"], "True")
+                    self.assertEqual(opts["--corruption_seed"], "0")
                     root = Path("results/udt_runs") / variant / "preview"
                     self.assertEqual(Path(opts.pop("--logdir")), root)
                     self.assertEqual(Path(cmd[-2]).parent, root / "logs")
@@ -76,7 +88,7 @@ class UDTConfigTest(unittest.TestCase):
     def test_parsed_flags_and_checkpoint_directory(self):
         for variant, (gating, weighting) in VARIANTS.items():
             with self.subTest(variant=variant), tempfile.TemporaryDirectory() as root:
-                cmd = self.preview("--variant", variant)[0]
+                cmd = self.preview("--variant", variant, "--corruption-seed", "13")[0]
                 config = pyrallis.parse(TrainConfig, args=cmd[3:-3])
                 self.assertIs(config.use_udt, True)
                 self.assertIs(config.use_gating, gating)
@@ -90,6 +102,8 @@ class UDTConfigTest(unittest.TestCase):
                     folder = Path(logger.get_dir())
                     self.assertEqual(folder.parent, expected / "UDT" / config.env)
                     params = json.loads((folder / "params.json").read_text())
+                    self.assertEqual(params["corruption_seed"], "13")
+                    self.assertEqual(params["seed"], "2026")
                     self.assertEqual(params["use_gating"], str(gating))
                     self.assertEqual(params["use_uncertainty_weighting"], str(weighting))
                 finally:

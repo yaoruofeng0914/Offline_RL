@@ -13,6 +13,8 @@ import numpy as np
 import pytorch_util as ptu
 
 from logger import Logger
+from utils.corruption_cache import CorruptionCache, file_digest, input_digest
+from utils.dataset_io import resolve_dataset_path
 
 
 DATA_NAMSE = {
@@ -201,10 +203,14 @@ class Attack:
         step_size: float = 0.01,
         same_index: bool = False,
         froce_attack: bool = False,
-        seed: int = 2023,
+        seed: int = 0,
         device: str = "cpu",
         logger: Logger = None,
+        source: str = "memory",
+        sample_ratio: float = 1.0,
     ):
+        if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)) or not 0 <= seed < 2**32:
+            raise ValueError("corruption_seed must be an integer in [0, 2**32)")
         self.env_name = env_name
         self.agent_name = agent_name
         self.dataset = copy.deepcopy(dataset)
@@ -214,22 +220,22 @@ class Attack:
         self.step_size = step_size
         self.same_index = same_index
         self.froce_attack = froce_attack
-        self.seed = seed
+        self.seed = int(seed)
         self.device = device
         self.logger = logger
+        self.source = source
+        self.sample_ratio = float(sample_ratio)
+        self.input_digest = input_digest(self.dataset)
 
-        self._np_rng = np.random.RandomState(seed)
-        self._th_rng = torch.Generator()
-        self._th_rng.manual_seed(seed)
+        self._index_rng = np.random.RandomState(self.seed)
+        self._th_rng = torch.Generator(device="cpu")
 
         self.attack_indexs = None
         self.original_indexs = None
 
-        env = gym.make(env_name)
-        self.state_dim = env.observation_space.shape[0]
-        self.action_dim = env.action_space.shape[0]
-        self.max_action = float(env.action_space.high[0])
-        env.close()
+        # Opening another Gym environment here can perturb the learner's RNG.
+        self.state_dim = self.dataset["observations"].shape[-1]
+        self.action_dim = self.dataset["actions"].shape[-1]
 
     def set_attack_config(
         self,
@@ -243,31 +249,42 @@ class Attack:
         self.corruption_rate = corruption_rate
         self.corruption_range = corruption_range
         self.corruption_random = corruption_random
-        self.new_dataset_path = os.path.expanduser(
-            os.path.join(self.dataset_path, "log_attack_data", self.env_name)
+        spec = dict(
+            env=self.env_name, source=self.source, sample_ratio=self.sample_ratio,
+            input_digest=self.input_digest, corruption_seed=self.seed,
+            mode="random" if corruption_random else "adversarial",
+            component=corruption_tag, rate=float(corruption_rate), magnitude=float(corruption_range),
+            same_index=bool(self.same_index), selection=corruption_name,
         )
-        self.new_dataset_file = (
-            f"random_{self.seed}{corruption_name}.pth"
-            if self.corruption_random
-            else f"{self.agent_name}_adversarial{corruption_name}.pth"
-        )
+        if not corruption_random and corruption_tag in ("obs", "act"):
+            spec.update(agent=self.agent_name, model_digest=file_digest(self.critic_path),
+                        update_times=self.update_times, step_size=self.step_size)
+        self.cache = CorruptionCache(self.dataset_path, spec)
 
         self.corrupt_func = getattr(self, f"corrupt_{corruption_tag}")
         self.loss_Q = getattr(self, f"loss_Q_for_{corruption_tag}")
         if self.attack_indexs is None or not self.same_index:
             self.attack_indexs, self.original_indexs = self.sample_indexs()
+        # Preserve the original single-component draw sequence. A hit must not
+        # change the draws used to choose a later component's indices.
+        self._np_rng = copy.deepcopy(self._index_rng)
+        self._th_rng.manual_seed(self.seed)
+
+    @property
+    def critic_path(self):
+        return os.path.join(self.model_path, self.env_name, "3000.pt")
 
     def load_model(self):
-        model_path = os.path.join(self.model_path, self.env_name, "3000.pt")
+        model_path = self.critic_path
         state_dict = torch.load(model_path, map_location=self.device)
         if self.agent_name == "IQL":
             from algos.IQL import TwinQ
 
-            self.critic = (
-                TwinQ(self.state_dim, self.action_dim, n_hidden=2)
-                .to(self.device)
-                .eval()
-            )
+            # Random CPU initialization is discarded when we load the critic.
+            # Keep the learner's next draw identical on a hit and a miss.
+            with torch.random.fork_rng(devices=[]):
+                self.critic = TwinQ(self.state_dim, self.action_dim, n_hidden=2)
+            self.critic = self.critic.to(self.device).eval()
             self.critic.load_state_dict(state_dict["qf"])
         else:
             raise NotImplementedError
@@ -304,7 +321,7 @@ class Attack:
 
     def sample_indexs(self):
         indexs = np.arange(len(self.dataset["rewards"]))
-        random_num = self._np_rng.random(len(indexs))
+        random_num = self._index_rng.random(len(indexs))
         attacked = np.where(random_num < self.corruption_rate)[0]
         original = np.where(random_num >= self.corruption_rate)[0]
         return indexs[attacked], indexs[original]
@@ -323,7 +340,7 @@ class Attack:
         )
         return random_data
 
-    def corrupt_obs(self, dataset):
+    def corrupt_obs(self):
         # load original obs
         original_obs = self.dataset[self.corruption_tag][self.attack_indexs].copy()
         std = np.std(self.dataset[self.corruption_tag], axis=0, keepdims=True)
@@ -357,11 +374,9 @@ class Attack:
             self.clear_gpu_cache()
             self.logger.info(f"Adversarial attack {self.corruption_tag}")
 
-        self.save_dataset(attack_obs)
-        dataset[self.corruption_tag][self.attack_indexs] = attack_obs
-        return dataset
+        return attack_obs
 
-    def corrupt_act(self, dataset):
+    def corrupt_act(self):
         # load original act
         original_act = self.dataset[self.corruption_tag][self.attack_indexs].copy()
         std = np.std(self.dataset[self.corruption_tag], axis=0, keepdims=True)
@@ -394,11 +409,9 @@ class Attack:
 
             self.clear_gpu_cache()
             self.logger.info(f"Adversarial attack {self.corruption_tag}")
-        self.save_dataset(attack_act)
-        dataset[self.corruption_tag][self.attack_indexs] = attack_act
-        return dataset
+        return attack_act
 
-    def corrupt_rew(self, dataset):
+    def corrupt_rew(self):
         # load original rew
         original_rew = self.dataset[self.corruption_tag][self.attack_indexs].copy()
         std = np.std(self.dataset[self.corruption_tag], axis=0, keepdims=True)
@@ -412,26 +425,12 @@ class Attack:
             attack_rew = original_rew.copy() * -self.corruption_range
             self.logger.info(f"Adversarial attack {self.corruption_tag}")
 
-        self.save_dataset(attack_rew)
-        dataset[self.corruption_tag][self.attack_indexs] = attack_rew
-        return dataset
+        return attack_rew
 
     def clear_gpu_cache(self):
         # self.actor.to("cpu")
         self.critic.to("cpu")
         torch.cuda.empty_cache()
-
-    def save_dataset(self, attack_datas):
-        ### save data
-        save_dict = {}
-        save_dict["attack_indexs"] = self.attack_indexs
-        save_dict["original_indexs"] = self.original_indexs
-        save_dict[self.corruption_tag] = attack_datas
-        if not os.path.exists(self.new_dataset_path):
-            os.makedirs(self.new_dataset_path)
-        dataset_path = os.path.join(self.new_dataset_path, self.new_dataset_file)
-        torch.save(save_dict, dataset_path)
-        self.logger.info(f"Save attack dataset in {dataset_path}")
 
     def get_original_data(self, indexs):
         dataset = {}
@@ -444,27 +443,25 @@ class Attack:
         return dataset
 
     def attack(self, dataset):
-        dataset_path = os.path.join(self.new_dataset_path, self.new_dataset_file)
-        if os.path.exists(dataset_path) and not self.froce_attack:
-            new_dataset = torch.load(dataset_path)
-            self.logger.info(f"Load new dataset from {dataset_path}")
-            original_indexs, attack_indexs, attack_datas = (
-                new_dataset["original_indexs"],
-                new_dataset["attack_indexs"],
-                new_dataset[self.corruption_tag],
-            )
-            ori_dataset = self.get_original_data(original_indexs)
-            dataset[self.corruption_tag][attack_indexs] = attack_datas
-            self.attack_indexs = attack_indexs
-            return ori_dataset, dataset
-        else:
-            ori_dataset = self.get_original_data(self.original_indexs)
-            att_dataset = self.corrupt_func(dataset)
-            return ori_dataset, att_dataset
+        field = dataset[self.corruption_tag]
+        values, status = self.cache.get(
+            self.attack_indexs, field, self.corrupt_func, force=self.froce_attack
+        )
+        self.logger.info(
+            f"Training corruption cache {status} key={self.cache.key} "
+            f"corruption_seed={self.seed} rows={len(self.attack_indexs)}"
+        )
+        field[self.attack_indexs] = values
+        return self.get_original_data(self.original_indexs), dataset
 
 
 def attack_dataset(config, dataset, logger):
+    if config.corruption_mode not in ("random", "adversarial"):
+        raise ValueError(f"Unknown training corruption mode: {config.corruption_mode!r}")
+    source = os.path.relpath(resolve_dataset_path(config), os.path.expanduser(config.dataset_path))
     attack_agent = Attack(
+        source=source,
+        sample_ratio=config.sample_ratio,
         env_name=config.env,
         agent_name=config.corruption_agent,
         dataset=dataset,

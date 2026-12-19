@@ -2,6 +2,24 @@
 
 All nine algorithms retain the scores of each scheduled training evaluation. A separate evaluation command measures all four test conditions for the same ten checkpoints. Neither output selects an epoch or target return for the paper.
 
+## Keep the three seeds separate
+
+| Python argument | Controls | Use for paired comparisons |
+| --- | --- | --- |
+| `--seed` | Training run, including learner initialization | Vary this to repeat training on a fixed corrupted dataset. |
+| `--corruption_seed` | Selection of training rows, random values and adversarial initialization | Defaults to 0. Match this across methods and repeat it at checkpoint evaluation. |
+| `--eval_seed` | Rollouts during separate checkpoint evaluation | Set it explicitly for paired tests. It defaults to the training seed. |
+
+For a given input order, rate and corruption seed, the single-component cases select the same row indices across methods, components and modes. Values depend on the component and corruption rule. Vary the corruption seed independently to draw a new mask. A different seed always uses a separate cache key, though a tiny dataset can produce the same mask by chance. Keep all three seeds in the run record. The score files use `train_seed`, `corruption_seed` and `eval_seed`.
+
+Preview the UDT commands with `bash train_UDT.sh --dry-run --corruption-seed 13`. The number is an example. The Python entry points accept `--corruption_seed 13`. Fixed evaluation checks this value against the saved training parameters when available.
+
+### Local training corruption cache
+
+On the Linux experiment host, new entries go under `log_attack_data/v2/<environment>/`. Older PTH files stay untouched. The cache key includes the seed, the source and ordered clean arrays, the sampling ratio and the corruption settings. Observation and action attacks using IQL also include the critic file digest and optimizer settings. The learner name, training seed and rollout seed do not enter the key. A local log records the key and whether the entry was created, reused or explicitly regenerated.
+
+The loader verifies the metadata, freshly sampled indices, value shape, dtype, finiteness and checksum before applying any cached values. An invalid entry stops loading. Inspect the failure before using the existing Python option `--froce_attack 1` to rebuild only that key. Ordinary launches reuse the verified entry. Cache files and locks stay on the experiment host.
+
 ## During training
 
 Use `--save_model True` for runs you plan to evaluate later. The training schedule evaluates every tenth epoch in the last 100 epochs by default.
@@ -23,7 +41,7 @@ After training, set `RUN` to one local training directory. Provide the original 
 
 ```bash
 python -B algos/UDT.py --eval_only True --checkpoint_dir "$RUN" \
-    --env hopper-medium-replay-v2 --seed 2026 --corruption_mode random --corruption_tag rew \
+    --env hopper-medium-replay-v2 --seed 2026 --corruption_seed 0 --corruption_mode random --corruption_tag rew \
     --eval_all_checkpoints True --eval_attack True --eval_seed 7
 ```
 
@@ -52,7 +70,7 @@ For a UDT run with the matching training settings, set `RUN` to the local run di
 
 ```bash
 python -B algos/UDT.py --eval_only True --checkpoint_dir "$RUN" \
-    --env hopper-medium-replay-v2 --seed 2 --corruption_mode random --corruption_tag rew \
+    --env hopper-medium-replay-v2 --seed 2 --corruption_seed 0 --corruption_mode random --corruption_tag rew \
     --eval_epoch 100 --eval_seed 7 --eval_target_return 1800 \
     --eval_attack True --test_attack_mode nsaop
 ```

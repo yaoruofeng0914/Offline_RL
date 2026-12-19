@@ -46,6 +46,7 @@ class HistoryTest(unittest.TestCase):
             root = Path(folder)
             env = TinyEnv()
             cfg = series_config(module, root)
+            cfg.corruption_seed = 13
             cfg.corruption_tag = tag
             cfg.corruption_mode = cfg.eval_attack_mode = training_mode
             cfg.eval_attack_eps = 30 if tag == "rew" and training_mode == "random" else 1
@@ -63,7 +64,9 @@ class HistoryTest(unittest.TestCase):
             (root / "policy_1.pth").touch()
             (root / "best_policy.pth").touch()
             (root / "best_score.txt").write_text("untouched")
-            (root / "params.json").write_text(json.dumps({"seed": "2", "corruption_mode": training_mode}))
+            (root / "params.json").write_text(json.dumps({
+                "seed": "2", "corruption_seed": "13", "corruption_mode": training_mode,
+            }))
             loads, load = [], torch.load
 
             def local_load(source, **kw):
@@ -120,6 +123,8 @@ class HistoryTest(unittest.TestCase):
             for row, record in zip(rows, detail):
                 self.assertEqual(row["sha256"], digests[int(row["epoch"])])
                 self.assertEqual((row["train_seed"], row["eval_seed"]), ("2", "7"))
+                self.assertEqual(row["corruption_seed"], "13")
+                self.assertEqual(record["corruption_seed"], 13)
                 self.assertEqual(row["corruption_mode"], training_mode)
                 self.assertEqual(record["condition"], row["condition"])
                 episode, = record["episode_scores"]
