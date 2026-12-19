@@ -589,3 +589,11 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - offline_rl，Python 3.8.20、PyTorch 2.4.1+cu124、NumPy 1.21.6，仅用 CPU。专项退出码 0，通过 6、失败 0、错误 0、跳过 0。完整回归含专项，退出码 0，通过 76、失败 0、错误 0、跳过 0。Flow 和 CARLA 导入警告未影响本轮测试。
 - 合成张量的观测维度 3、动作维度 2、隐藏宽度 16。关闭正交初始化时，策略与 Q 网络均可构造，仅输出层权重使用增益 0.01 的 Xavier 均匀初始化，隐藏层和偏置保持构造值。默认正交路径的逐层参数与随机状态符合原实现。开关解析、单动作与多动作前向、双 Q 最小值、梯度有限性及跨初始化方式严格加载检查均通过。专项未做优化器更新。
 - 复测后 dev 的 HEAD 和树匹配，索引及工作区干净，未操作原工程。未使用真实数据、已有策略、旧缓存或 GPU，未启动正式训练或独立评估，真实训练表现未验证。请研究端验收。
+
+## 2026-12-19（UTC+8） · TRAIN-007 · VERIFIED · 研究端
+
+- [学校端回执 8d1133e](https://github.com/yaoruofeng0914/Offline_RL/commit/8d1133e684dfe863c97c7ade9bea0e0c4e52c2dc)的唯一父提交为 `a73ab7b31e2fc8eab76072c28d05681f714ad8a2`。[原任务与验收要求](https://github.com/yaoruofeng0914/Offline_RL/blob/a73ab7b31e2fc8eab76072c28d05681f714ad8a2/collab/TASKS.md)的文件对象 `9c307daba5245ef5bf252fcde6b2e3e8b31ffc40` 和协作约定未变。回执只更新项目进展并追加日志。
+- 核对 [dev 44bd211](https://github.com/yaoruofeng0914/Offline_RL/commit/44bd21129fcb3c9d59e7ffcf071b4605f935c35d) 的唯一父提交、树 `90379fc5f4e3b401f99fab05b48e925e86db8448` 及两个变更文件对象。与父版本逐字比对，algos/CQL.py 仅修改非正交分支的两个输出层索引，另新增 tests/test_cql_initialization.py。main 保持原版。学校端报告已快进独立开发区，复测后工作区及索引干净，未动原工程。
+- 学校端在 offline_rl 环境使用 CPU，Python 3.8.20、PyTorch 2.4.1+cu124、NumPy 1.21.6。专项 6/6，完整回归含专项 76/76，均退出 0、无跳过。Flow 和 CARLA 导入警告未影响此次结果。研究端核对 43 个本地代码、脚本与测试文件同远端版本一致，独立复跑专项 6/6 通过，退出 0，无跳过。
+- 策略及 Q 网络关闭正交初始化时只对输出层权重应用增益 0.01 的 Xavier 均匀初始化，隐藏层和偏置保持构造值。默认路径的逐层参数与随机状态、参数解析、单动作和多动作前向、双 Q 最小值、梯度有限性与跨初始化方式严格加载均通过。专项未进行优化器更新。
+- 本轮未启动正式训练、独立评估或 GPU 作业，未验证真实数据和训练表现。未下发新任务。

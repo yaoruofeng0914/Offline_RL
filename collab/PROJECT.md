@@ -14,9 +14,9 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | TRAIN-007 已提交 dev，学校端已同步并通过 CQL 两种初始化方式的复测。暂不启动正式训练 |
+| 当前阶段 | TRAIN-007 已验收。学校端独立开发区已同步 CQL 修复，默认开启及显式关闭正交初始化均通过 CPU 复测。暂无待执行任务 |
 | 最近任务 | [TRAIN-007 · CQL 关闭正交初始化时的输出层修复](TASKS.md) |
-| 当前状态 | `REPORTED` |
+| 当前状态 | `VERIFIED` |
 | 最近完成 | [dev 44bd211](https://github.com/yaoruofeng0914/Offline_RL/commit/44bd21129fcb3c9d59e7ffcf071b4605f935c35d) 修复 CQL 策略网络与 Q 网络在关闭正交初始化时访问输出层的两处错误，新增[专项测试](https://github.com/yaoruofeng0914/Offline_RL/blob/44bd21129fcb3c9d59e7ffcf071b4605f935c35d/tests/test_cql_initialization.py)。九个基准环境仍默认启用正交初始化，未改训练参数、共享 MLP 或其他算法 |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端在 EVAL-001 中获准后通过终端 Git 抓取 dev 并快进独立工作区。协作文档通过 GitHub 连接器同步 |
@@ -25,9 +25,9 @@
 | 本地存储 | 学校端报告可用约 507.27 GiB。按每对训练与污染种子 486 次训练、4,860 份编号检查点估算，1、3、5 对种子约需 43.25、121.25–121.75、199.25–200.25 GiB。历史文件估算仅供规划，开跑前复核配额、实际单次产物与余量 |
 | 实验资源 | 指定一台 Ubuntu 主机，一张 RTX 3090（24 GiB）。`offline_rl` 环境为 Python 3.8.20、PyTorch 2.4.1+cu124。原生 SSH 与获批的 Codex 命令均通过基础 CUDA 运算检查 |
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
-| 验证范围 | 研究端复现旧版 TypeError，修复后研究端与学校端均通过专项 6/6、完整 CPU 回归 76/76，学校端无跳过。研究端默认正交路径的新旧版本 6 组固定种子对照一致。九环境配置下两种开关共 18 组训练与评估入口在构造阶段核对通过 |
+| 验证范围 | 学校端专项 6/6、完整 CPU 回归 76/76，均退出 0，无跳过。研究端验收时独立复跑专项 6/6 通过。已按父版本核实 CQL.py 的两处改动仅位于非正交路径。此前默认路径 6 组固定种子对照一致，九环境共 18 组开关传递检查通过 |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 研究端核验 [TRAIN-007 回执](LOG.md)，等待用户指定下一项任务 |
+| 下一步 | 建议在正式重训前单独进行真实数据与单卡 GPU 的小规模验证。尚未下发该任务，等待用户指定下一步 |
 | 当前边界 | 专项只用合成张量。未启动正式训练、真实数据验证、独立评估或 GPU 作业。统一训练入口仍默认只预览，正式种子组合、最终选分及 GPU 负载尚未确定 |
 
 ## 协作方式
@@ -63,3 +63,4 @@
 - 2026-12-19 完成 TRAIN-004 验收。[学校端回执 0398f21](https://github.com/yaoruofeng0914/Offline_RL/commit/0398f2161648906520d225fbbf99226495b8b50f)与 [dev 723f53a](https://github.com/yaoruofeng0914/Offline_RL/commit/723f53a616308e41e239b71f70d6a139b5ff222e) 一致。UDT 和 RDT 的 12 个模拟场景退出码均符合预期，学校端完整 CPU 回归 55/55 通过，无跳过。
 - 2026-12-19 完成 TRAIN-005 验收。[学校端回执 27fe002](https://github.com/yaoruofeng0914/Offline_RL/commit/27fe002cadb73e5f35701ca5ef6409deb39fa1c3)与 [dev 29a7b4e](https://github.com/yaoruofeng0914/Offline_RL/commit/29a7b4e651cb8fe281473314a1e2c52b5d893ae3) 一致。学校端专项 9/9、完整 CPU 回归 64/64，研究端独立复跑专项 9/9。九个算法均通过合成检查点与分数校验。
 - 2026-12-19 完成 TRAIN-006 验收。[学校端回执 f3aab1c](https://github.com/yaoruofeng0914/Offline_RL/commit/f3aab1cab1c87995f6ad32f2f276ca64f1dee7be)与 [dev 23202d4](https://github.com/yaoruofeng0914/Offline_RL/commit/23202d48681172008cd10265258e116481dc2d28) 一致。学校端专项 6/6、完整 CPU 回归 70/70。研究端独立复核 486 项及 972 项预览和专项 6/6。未启动正式训练。
+- 2026-12-19 完成 TRAIN-007 验收。[学校端回执 8d1133e](https://github.com/yaoruofeng0914/Offline_RL/commit/8d1133e684dfe863c97c7ade9bea0e0c4e52c2dc)与 [dev 44bd211](https://github.com/yaoruofeng0914/Offline_RL/commit/44bd21129fcb3c9d59e7ffcf071b4605f935c35d) 一致。学校端 CQL 专项 6/6、完整 CPU 回归 76/76，研究端独立复测专项 6/6。两种初始化均通过合成张量测试。
