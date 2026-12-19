@@ -17,7 +17,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from utils import fixed_eval, score_history
+from utils import fixed_eval, score_history, training_integrity
 import utils.functions as func
 
 from torch.distributions import MultivariateNormal
@@ -343,6 +343,7 @@ class BCLearning:
 
 
 def train(config: TrainConfig, logger: Logger):
+    training_integrity.preflight(config)
     # Set seeds
     func.set_seed(config.seed)
 
@@ -461,6 +462,7 @@ def train(config: TrainConfig, logger: Logger):
         if epoch % config.eval_every == 0 and epoch > (config.num_epochs - config.eval_final):
             eval_log = score_history.training_eval(
                 config, logger, epoch, func.eval, env, actor, eval_attacker,
+                checkpoint=trainer.state_dict,
             )
             logger.record("epoch", epoch)
             logger.record("epoch_time", epoch_time)
@@ -470,11 +472,6 @@ def train(config: TrainConfig, logger: Logger):
                 logger.record(f"update/{k}", v)
             logger.record("update/gradient_step", total_updates)
             logger.dump(epoch)
-            if config.save_model:
-                torch.save(
-                    trainer.state_dict(),
-                    os.path.join(logger.get_dir(), f"policy_{epoch}.pth"),
-                )
 
             if config.use_wandb:
                 update_log = {f"update/{k}": v for k, v in log_dict.items()}
@@ -518,6 +515,8 @@ def train(config: TrainConfig, logger: Logger):
 
     if config.use_wandb:
         wandb.finish()
+
+    training_integrity.verify(config, logger, actor)
 
 
 def test(config: TrainConfig, logger: Logger):

@@ -1,6 +1,5 @@
 """Paired evaluation of one checkpoint or all ten, without best-of selection."""
 
-import hashlib
 import json
 import math
 import tempfile
@@ -140,16 +139,15 @@ def _cql_globals():
         serialization.add_safe_globals(previous)
 
 
-def _load_weights(config, model, sequence):
+def load_weights(config, model, sequence, path):
+    """Use the same strict policy loader for evaluation and training checks."""
     allowed = _cql_globals() if config.alg_type == "CQL" else nullcontext()
-    digest = hashlib.sha256()
-    with _checkpoint(config).open("rb") as stream, allowed:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
+    with path.open("rb") as stream, allowed:
+        digest = score_history.checkpoint_digest(stream)
         stream.seek(0)
         state = torch.load(stream, map_location="cpu", weights_only=True)
     model.load_state_dict(state if sequence else state["actor"], strict=True)
-    return digest.hexdigest()
+    return digest
 
 
 class _ScaledRewardAttacker:
@@ -199,7 +197,7 @@ def _evaluate_series(config, env, model, random_attacker, evaluate_policy, env_r
     rows, checkpoints = 0, []
     for epoch in config._score_epochs:
         config.eval_epoch = epoch
-        digest = _load_weights(config, model, hasattr(config, "target_returns"))
+        digest = load_weights(config, model, hasattr(config, "target_returns"), _checkpoint(config))
         checkpoints.append(dict(epoch=epoch, file=_checkpoint(config).name, sha256=digest))
         for target in targets:
             for name in score_history.CONDITIONS:
@@ -227,7 +225,7 @@ def evaluate(config, env, model, attacker, evaluate_policy, *, env_reward_scale=
     sequence = hasattr(config, "target_returns")
     target = getattr(config, "eval_target_return", None)
     seed = config.seed if config.eval_seed is None else config.eval_seed
-    digest = _load_weights(config, model, sequence)
+    digest = load_weights(config, model, sequence, _checkpoint(config))
     conditions = {"clean": ("clean", None)}
     if config.eval_attack:
         if config.test_attack_mode == "nsaop":

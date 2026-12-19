@@ -1,6 +1,7 @@
 """Lossless score records. No ranking across epochs, test conditions or targets."""
 
 import csv
+import hashlib
 import json
 from copy import copy
 from pathlib import Path
@@ -19,6 +20,10 @@ def epochs(config):
     saved = json.loads(params.read_text(encoding="utf-8")) if params.is_file() else {}
     end, window, step = (int(saved.get(k, getattr(config, k)))
                          for k in ("num_epochs", "eval_final", "eval_every"))
+    return schedule(end, window, step)
+
+
+def schedule(end, window, step):
     if min(end, window, step) <= 0:
         raise ValueError("Invalid checkpoint schedule")
     rounds = [i for i in range(step, end + 1, step) if i > end - window]
@@ -67,7 +72,14 @@ def record(directory, name, config, epoch, condition, metrics, *, digest=None, s
     return len(rows)
 
 
-def training_eval(config, logger, epoch, evaluate, env, model, attacker=None):
+def checkpoint_digest(stream):
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
+def training_eval(config, logger, epoch, evaluate, env, model, attacker=None, *, checkpoint=None):
     """Record the existing periodic evaluation without adding rollouts or reseeding."""
     cfg = copy(config)
     cfg._episode_scores = {}
@@ -77,7 +89,15 @@ def training_eval(config, logger, epoch, evaluate, env, model, attacker=None):
         condition = "drift"
     elif cfg.eval_attack and attacker is not None:
         condition = cfg.eval_attack_mode
-    record(logger.get_dir(), "training_scores", cfg, epoch, condition, metrics)
+    digest = None
+    if cfg.save_model:
+        import torch  # The standalone CSV merger does not need PyTorch.
+
+        path = Path(logger.get_dir()) / f"policy_{epoch}.pth"
+        torch.save(checkpoint(), path)
+        with path.open("rb") as stream:
+            digest = checkpoint_digest(stream)
+    record(logger.get_dir(), "training_scores", cfg, epoch, condition, metrics, digest=digest)
     return metrics
 
 

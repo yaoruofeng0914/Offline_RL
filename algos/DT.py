@@ -15,7 +15,7 @@ import numpy as np
 import pyrallis
 import torch
 import wandb
-from utils import fixed_eval, score_history
+from utils import fixed_eval, score_history, training_integrity
 import utils.functions as func
 import utils.dt_functions as dt_func
 
@@ -211,6 +211,7 @@ def set_model(config: TrainConfig):
 
 
 def train(config: TrainConfig, logger: Logger):
+    training_integrity.preflight(config)
     # Set seeds
     func.set_seed(config.seed)
 
@@ -350,6 +351,7 @@ def train(config: TrainConfig, logger: Logger):
             model.eval()
             eval_log = score_history.training_eval(
                 config, logger, epoch, dt_func.eval_fn, env, model, eval_attacker,
+                checkpoint=model.state_dict,
             )
             model.train()
             logger.record("epoch", epoch)
@@ -360,11 +362,6 @@ def train(config: TrainConfig, logger: Logger):
                 logger.record(f"update/{k}", v)
             logger.record("update/gradient_step", total_updates)
             logger.dump(epoch)
-            if config.save_model:
-                torch.save(
-                    model.state_dict(),
-                    os.path.join(logger.get_dir(), f"policy_{epoch}.pth"),
-                )
 
             if config.use_wandb:
                 update_log = {f"update/{k}": v for k, v in log_dict.items()}
@@ -402,6 +399,8 @@ def train(config: TrainConfig, logger: Logger):
             if epoch == config.num_epochs:
                 with open(os.path.join(logger.get_dir(), "final_score.txt"), "w") as f:
                     f.write(f"att:{score_att:.4f}_raw:{score_raw:.4f}_{epoch}")
+
+    training_integrity.verify(config, logger, model)
 
 
 def test(config: TrainConfig, logger: Logger):
