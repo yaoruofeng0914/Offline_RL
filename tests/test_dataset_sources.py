@@ -131,6 +131,28 @@ class DatasetSourceTest(unittest.TestCase):
                     func.load_clean_dataset(cfg)
             self.assertCountEqual(torch.serialization.get_safe_globals(), original)
 
+    def test_protocol_2_numpy_bytes_with_legacy_defaults(self):
+        # PyTorch 2.4 does not include the protocol-2 bytes encoder by default.
+        # Simulate that difference even when the tests run on a newer PyTorch.
+        from torch import _weights_only_unpickler as reader
+
+        defaults = dict(reader._get_allowed_globals())
+        defaults.pop("_codecs.encode", None)
+        original = list(torch.serialization.get_safe_globals())
+        with tempfile.TemporaryDirectory() as root:
+            cfg = SimpleNamespace(env="door-expert-v0", dataset_path=root, sample_ratio=0.01)
+            target = Path(root) / "datasets" / (cfg.env + "_ratio_0.01.pt")
+            target.parent.mkdir()
+            torch.save(fixture(), target, pickle_protocol=2)
+            with patch.object(reader, "_get_allowed_globals", return_value=defaults), \
+                    patch.object(torch.serialization, "safe_globals", None, create=True), \
+                    patch.object(torch, "load", wraps=torch.load) as read:
+                data = func.load_clean_dataset(cfg)
+                read.assert_called_once_with(str(target), weights_only=True)
+            for key, expected in fixture().items():
+                np.testing.assert_array_equal(data[key], expected)
+            self.assertCountEqual(torch.serialization.get_safe_globals(), original)
+
     def test_hdf5_ownership_and_missing_file(self):
         cfg = SimpleNamespace(env="kitchen-partial-v0", dataset_path=str(ROOT), sample_ratio=1.0)
         env = Mock()

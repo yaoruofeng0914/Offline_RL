@@ -1,5 +1,6 @@
 """One clean input order for training, evaluation and reference statistics."""
 
+import codecs
 import os
 from contextlib import closing
 
@@ -26,7 +27,8 @@ def _load_subset(path):
     # to this read, preserving any allowlist the caller already had.
     core = getattr(np, "_core", None) or np.core
     reconstruct = core.multiarray._reconstruct
-    allowed = [reconstruct, np.ndarray, np.dtype]
+    # Protocol 2 represents array bytes via _codecs.encode on Python 3.
+    allowed = [reconstruct, np.ndarray, np.dtype, codecs.encode]
     allowed.extend(type(np.dtype(t)) for t in (
         np.float16, np.float32, np.float64, np.bool_, np.uint8, np.int32, np.int64
     ))
