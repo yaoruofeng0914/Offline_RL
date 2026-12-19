@@ -92,8 +92,8 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | 正式进度为第 1 组 1/504，第 2–5 组 0/2,016，五组合计 1/2,520。[TRAIN-014-VERIFY](https://github.com/yaoruofeng0914/Offline_RL/blob/42be9aa33439f749889750245da8781c9baf1b4d/collab/TASKS.md) 已验收。[BENCH-002](https://github.com/yaoruofeng0914/Offline_RL/blob/74193c5d85a68eca8cb9feeab768a0a7fa8c1703/collab/TASKS.md) 已验收。[TRAIN-015-VERIFY](https://github.com/yaoruofeng0914/Offline_RL/blob/034b170ff6004a74d8b2eb3ffd9591aded2732db/collab/TASKS.md) 已验收。[TRAIN-016-START](TASKS.md) 为 `READY`，待用户在学校端明确触发 |
-| 最近代码 | [TRAIN-016 fa87878](https://github.com/yaoruofeng0914/Offline_RL/commit/fa87878be0379b1818f5d752f8cd6074c9cd88d8) · 沿用 TRAIN-015 调度器。新增后台入口、测试和说明。研究端 CPU 测试 40/40 通过，原生 Linux 后台模式通过断开终端模拟。学校端 tmux 和实际训练待确认 |
+| 当前阶段 | 正式进度为第 1 组 1/504，第 2–5 组 0/2,016，五组合计 1/2,520。[TRAIN-014-VERIFY](https://github.com/yaoruofeng0914/Offline_RL/blob/42be9aa33439f749889750245da8781c9baf1b4d/collab/TASKS.md) 已验收。[BENCH-002](https://github.com/yaoruofeng0914/Offline_RL/blob/74193c5d85a68eca8cb9feeab768a0a7fa8c1703/collab/TASKS.md) 已验收。[TRAIN-015-VERIFY](https://github.com/yaoruofeng0914/Offline_RL/blob/034b170ff6004a74d8b2eb3ffd9591aded2732db/collab/TASKS.md) 已验收。[TRAIN-016-START](TASKS.md) 为 `RUNNING`。第一阶段剩余 503 项已在独立 tmux 会话启动，启动核验时在跑 2 项，新增通过 0 项 |
+| 最近代码 | [TRAIN-016 fa87878](https://github.com/yaoruofeng0914/Offline_RL/commit/fa87878be0379b1818f5d752f8cd6074c9cd88d8) · 沿用 TRAIN-015 调度器。新增后台入口、测试和说明。研究端 CPU 测试 40/40 通过，原生 Linux 后台模式通过断开终端模拟。学校端 40/40 自检通过，tmux 独立运行、双进程推进和只读查看已确认 |
 | BENCH-001 状态 | `VERIFIED` · 本次授权的 1/1 项已完成，学校端已停止。10 份编号检查点、20 条训练期分数、200 条逐回合明细已在学校端核验并保留，未选分 |
 | 最近完成 | [学校端回执 4570a9d](https://github.com/yaoruofeng0914/Offline_RL/commit/4570a9d73dc20abbe52633e5c14ff81aacccf7e0) · TRAIN-015-VERIFY 在单张 RTX 3090 上按算法依次短测，每个算法同时派发两项。8 对均满足调度要求，共 1,600 次更新，训练期分数为 0。RBC、CQL、RIQL 三组采到两个 GPU 计算进程，另外五组只有调度日志重叠证据。短测不计入正式进度 |
 | BENCH-001 运行记录 | [学校端回执 df250b8](https://github.com/yaoruofeng0914/Offline_RL/commit/df250b8e20ce5207fb65f254b36b49ffb786e57a) 与 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) 及单项清单一致。100,000 次更新，命令耗时 587.547 秒，进程显存多次采样为 492 MiB，未测得连续峰值或 GPU 利用率 |
@@ -106,7 +106,7 @@
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
 | 验证范围 | TRAIN-012 学校端已通过 106 项 CPU 回归和 16 项单卡短测。TRAIN-013 双方各自通过启动器 6/6、污染种子 2/2，五份预览清单一致。当时仅含六种污染条件，每对种子 432 项、4,320 个编号检查点、5,940 条训练期分数。详见[反馈日志](LOG.md) |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 用户明确触发 TRAIN-016-START 后，学校端先检查环境与清单，再启动第一阶段 503 项。确认双进程运行并给出查看命令后可退出 Codex。训练结束后另行验收 |
+| 下一步 | 保留后台队列和持久工作区，不重复派发。第一阶段结束后另行核对 504 项，后四组及 PBC 尚未启动 |
 | 当前边界 | 仅准备第一阶段，尚未启动。不重复 BENCH-001、BENCH-002 或 TRAIN-015-VERIFY。禁止自动转入后四组或 PBC。RDT 保持 TRAIN-010 实现，旧版 UDT 不进入八基线计划。最终选分待定 |
 
 ### 已验收的正式训练
