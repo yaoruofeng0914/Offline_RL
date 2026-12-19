@@ -448,3 +448,10 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 九个入口默认不保存模型，常规训练异常可能只记日志。训练分数先于当轮模型写入，汇总成功也可能缺少权重。批量重训前需补齐脚本，检查子进程退出状态，并逐任务核对十份编号文件及各轮、各目标的全部分数。需要用故障注入验证失败路径。本次只做静态核查和模拟调用。
 - 复核每对种子的计划量为 486 次训练、4,860 份编号文件、最多 1,350 份附加文件及 7,020 行训练期分数。按回执预留量，1、3、5 对约需 43.25、121.25–121.75、199.25–200.25 GiB。区间两端分别对应固定和逐对更换污染种子。学校端报告可用 507.27 GiB，按假设有余量。历史文件估值不保证实际峰值，正式启动前需复查配额及单次实测占用。
 - 验收仅覆盖只读核查。未确认真实训练落盘、正式得分或 GPU 表现，未修改源码，未启动训练或正式评估。当前无新任务。
+
+## 2026-12-19（UTC+8） · TRAIN-002 · READY · 研究端
+
+- [TRAIN-001 验收](https://github.com/yaoruofeng0914/Offline_RL/commit/1c49ab0323772045c5ca0e2b382e0f5a0a3bf87f)后，按用户确认修复 DT 训练期周期评估。从 `5124abe7e3ee2be484b87bfad0d502dbe1cac4ad` 到 [dev 8165ea4](https://github.com/yaoruofeng0914/Offline_RL/commit/8165ea4f2362fea2cdcc2875803a3103c914d6a5)，仅在 algos/DT.py 的 score_history.training_eval 调用中传入已有的 eval_attacker，并新增[周期评估回归测试](https://github.com/yaoruofeng0914/Offline_RL/blob/8165ea4f2362fea2cdcc2875803a3103c914d6a5/tests/test_dt_periodic_eval.py)。RDT 只作对照。未改模型、损失、训练污染、种子、固定评估、检查点或 main。
+- 研究端核对 33 个基线文件的 Git 对象。Python 3.12.16、PyTorch 2.6.0 CPU、NumPy 2.3.5。D4RL 与 W&B 用导入占位。使用合成批次、小网络和一步模拟环境，固定随机扰动与漂移触发，替换 IQL 权重加载。测试走实际训练循环、周期评估、奖励扰动和分数写入路径。
+- 同一专项在旧版仅 DT 的 random、adversarial 两组失败，收到的攻击器均为空。修复后 DT 和 RDT 各四种模式共 8/8 通过。两轮、两个目标的 32 条临时 JSONL 记录均符合断言，另核对 CSV 共 32 行。原始回报均为 1，clean、random、adversarial、drift 对应回报分别为 1、1.5、−2、0.85。训练种子 2 与污染种子 13 分列，训练期未单独传入评估种子。
+- CPU 全套 46/46 通过，无跳过。已回读 dev 提交、父提交、树、文件对象与两项差异。专项集中检查奖励分量，未用真实数据、已有权重或 GPU，未运行正式训练与评估。模拟回报不进入 benchmark。已下发[学校端复测](TASKS.md)。
