@@ -729,3 +729,10 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 新版 UDT 计划独立设计，不继承 RDT 专有模块。后续只比较两种奖励写回方式对 RDT 得分的影响。保留现有代码和 TRAIN-011 的 CPU 回归范围。
 - 对照建议只改变写回单位。两组都保留原有采样缩放，分别直接写回模型预测或先除以 reward_scale 再写回。保持 RTG 更新、异常值检测、其余超参数和评估规则一致。配对使用相同的训练种子、污染种子及污染样本。记录实际校正次数和全部十个检查点分数。正式选分方式待定。
 - 若沿用 Hopper 上的候选方案，随机和对抗两类奖励污染各有 3 对，共 6 对、12 次训练。该方案待定，未下发训练任务。现有合成测试只验证代码行为，尚无两种写回方式的配对得分。
+
+## 2026-12-19（UTC+8） · TRAIN-011R · READY · 研究端
+
+- 用户决定保持 RDT 基线原样，新版 UDT 后续独立设计。原 TRAIN-011 学校端复测已撤回，原任务对象 `686c1dcecc50fc20269876726e519e4c888cb365` 不再生效。取消此前建议的 12 次 RDT 缩放对照。未启动正式训练或独立评估。
+- 由 [ec5e0af](https://github.com/yaoruofeng0914/Offline_RL/commit/ec5e0af6b1b94647107d6b5abdca97f00ccb4c18) 正常前进至 [dev 31292e8](https://github.com/yaoruofeng0914/Offline_RL/commit/31292e8eeb4dc8b57f2b5a2a83eb3d6966373806)，树 `53fb8e69ba67349f0f63fd707548d0060c91d6de`。恢复 algos/RDT.py 和 utils/dt_functions.py，两份文件对象均与[TRAIN-010 版本 a10ae29](https://github.com/yaoruofeng0914/Offline_RL/commit/a10ae297f702d38ae7cc985d485288327adf95d2)一致。保留此前统一的污染种子、评估、十个检查点及计分记录。utils/outlier_correction.py 只更新模块说明，现有 UDT 代码与运行逻辑不变。tests/test_outlier_correction.py 分开核对两种既有行为。main 未动。
+- 研究端使用 Python 3.12.16、PyTorch 2.6.0+cpu、NumPy 2.3.5，D4RL 和 W&B 使用导入占位。恢复前有两处断言识别出 RDT 的写回与重算差异。恢复后合成 CPU 专项 8/8、完整回归 99/99，均退出 0、无跳过。第 50 和 51 轮触发条件、动作与观测对照通过。缩放 0.001 的合成例中，RDT 写入 0.007，随后采样约 0.000007。保留该行为是为了复现。NumPy 2.3.5 单独检查时提示旧版单元素数组转标量写法已弃用，未改基线。未比较性能。
+- Python 3.8 语法解析、差异检查和远端回读通过。学校端待同步验证，无 GPU 或真实数据任务。
