@@ -14,9 +14,9 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | TRAIN-003 已修复九个算法记录训练异常后仍正常退出的问题。研究端已通过退出码和日志检查，学校端 18 个子进程的退出码与日志均符合预期 |
+| 当前阶段 | TRAIN-003 已验收。九个算法的训练入口遇到异常会保留错误日志并以非零状态退出。当前无待执行任务 |
 | 最近任务 | [TRAIN-003 · 九个算法的异常退出与日志](TASKS.md) |
-| 当前状态 | `REPORTED` |
+| 当前状态 | `VERIFIED` |
 | 最近完成 | [dev 459af97](https://github.com/yaoruofeng0914/Offline_RL/commit/459af970eb9ec1bcdcf6cf1332e18717d1d92eb3) 在九个算法入口的异常日志后各加一行裸 raise，并新增[入口异常回归测试](https://github.com/yaoruofeng0914/Offline_RL/blob/459af970eb9ec1bcdcf6cf1332e18717d1d92eb3/tests/test_training_exit.py)。常规训练和旧版 eval_only 共用此处理，独立固定评估路径未改。研究端九个正常进程均返回 0，九个模拟失败进程均返回 1，保留原始错误日志 |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端在 EVAL-001 中获准后通过终端 Git 抓取 dev 并快进独立工作区。协作文档通过 GitHub 连接器同步 |
@@ -27,8 +27,8 @@
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
 | 验证范围 | 研究端与学校端 CPU 专项均为 3/3、完整回归均为 49/49，学校端无跳过。进程测试使用真实命令行解析和临时日志，训练函数替换为模拟任务。尚未核验批处理对失败状态的处理或十份模型的完整性。训练种子与污染种子独立，训练时省略 eval_seed，固定评估再指定 |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 研究端核验 TRAIN-003 回执。验收后再逐项处理批处理脚本收集子进程状态、十份模型与分数完整性、九算法批量入口和 CQL 可选初始化 |
-| 当前边界 | 只允许同步指定版本并执行 CPU 小测试。不启动正式训练或评估，不修改旧工程。保留十个检查点及对应的全部分数。正式种子组合、并发数和计分方式待定 |
+| 下一步 | 建议 TRAIN-004 先检查 train_UDT.sh 和 train_RDT.sh 对并行子进程退出码的处理。模拟全部成功、部分失败和尾批失败，核对批次退出状态与失败任务定位。十份检查点与分数完整性、九算法批量入口及 CQL 可选初始化另行处理。未下发新任务 |
+| 当前边界 | 已验收单个 Python 进程的状态与日志。未启动正式训练或评估。继续保留十个检查点及全部对应分数。正式种子组合、并发数和计分方式待定 |
 
 ## 协作方式
 
@@ -59,3 +59,4 @@
 - 2026-12-19 完成 DATA-003 验收。[学校端回执 3aba5e2](https://github.com/yaoruofeng0914/Offline_RL/commit/3aba5e26d069528170677b56a1bb45596246d775)与 [dev 5124abe](https://github.com/yaoruofeng0914/Offline_RL/commit/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad) 一致。45 项 CPU 测试全部通过，972 组合成配置验证了污染种子控制和跨算法缓存复用。
 - 2026-12-19 完成 TRAIN-001 只读核查验收。[学校端回执 7ab8562](https://github.com/yaoruofeng0914/Offline_RL/commit/7ab856215487d010db09696477feeb8fb31fcb58)覆盖九个算法、486 组训练配置及 1、3、5 对种子的存储预算。问题待逐项修复。[dev 5124abe](https://github.com/yaoruofeng0914/Offline_RL/commit/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad) 未变。
 - 2026-12-19 完成 TRAIN-002 验收。[学校端回执 82a4d6c](https://github.com/yaoruofeng0914/Offline_RL/commit/82a4d6cc8712d5c4a6e6a040bc8f978005fd32fc)与 [dev 8165ea4](https://github.com/yaoruofeng0914/Offline_RL/commit/8165ea4f2362fea2cdcc2875803a3103c914d6a5) 一致。DT 与 RDT 四模式对照通过，学校端完整 CPU 回归 46/46 通过，无跳过。
+- 2026-12-19 完成 TRAIN-003 验收。[学校端回执 2f72bf4](https://github.com/yaoruofeng0914/Offline_RL/commit/2f72bf4e1cd1431ca93ddc0a14d91e3f4951c2e3)与 [dev 459af97](https://github.com/yaoruofeng0914/Offline_RL/commit/459af970eb9ec1bcdcf6cf1332e18717d1d92eb3) 一致。18 个独立子进程退出码及日志均符合预期。学校端完整 CPU 回归 49/49 通过，无跳过。

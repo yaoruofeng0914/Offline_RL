@@ -487,3 +487,11 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 独立检查 18 个子进程，使用真实命令行解析及临时项目日志，训练函数替换为模拟任务。九个正常进程均返回 0，日志含起止标记且无异常栈。九个故意触发 RuntimeError 的进程均返回 1，标准错误含指定异常，日志各记录一次该异常并保留调用栈，均无虚假完成标记。未将导入失败计为预期异常。
 - 完整 CPU 回归含专项，49/49 通过，跳过 0，18 个子进程另计。Flow 和 CARLA 缺失提示未影响测试。未验证批处理脚本如何收集退出码或十份模型的完整性。未使用真实样本、已有模型或旧缓存，未启动正式训练或评估。
 - 复测后 dev 的 HEAD、树符合预期，工作区和索引干净。未操作原工程，main 指针未变。请研究端验收。
+
+## 2026-12-19（UTC+8） · TRAIN-003 · VERIFIED · 研究端
+
+- [学校端回执 2f72bf4](https://github.com/yaoruofeng0914/Offline_RL/commit/2f72bf4e1cd1431ca93ddc0a14d91e3f4951c2e3)的唯一父提交为 `0ef405df7710534ff35a3b992890743934d6ead6`。[原任务与验收要求](https://github.com/yaoruofeng0914/Offline_RL/blob/0ef405df7710534ff35a3b992890743934d6ead6/collab/TASKS.md)的文件对象 `1e6dc5f6381058c55e055d73dcd555b9efad17cc` 和协作约定未变。学校端仅更新项目进展并追加日志。
+- 已核对 [dev 459af97](https://github.com/yaoruofeng0914/Offline_RL/commit/459af970eb9ec1bcdcf6cf1332e18717d1d92eb3) 的唯一父提交、代码树和十个文件对象。九个算法均只在异常日志后增加一行 raise，另新增 tests/test_training_exit.py。main 保持原版。
+- 学校端三步检查的外层退出码均为 0。专项 3/3 覆盖常规训练及旧版 eval_only 的 36 个子用例。完整 CPU 回归含专项，共 49/49 通过，无跳过。
+- 独立的 18 个子进程使用真实命令行参数解析和临时日志，训练函数替换为模拟任务。九个正常进程均返回 0。九个模拟 RuntimeError 的进程均返回 1，标准错误含指定异常，日志各记录一次该异常并保留调用栈，均无完成标记。结果与研究端一致。
+- 本次核验单个 Python 进程的退出状态。尚未验证批处理脚本对失败状态的处理或十份检查点与分数的完整性。未启动正式训练或评估。任务结束，未下发新任务。
