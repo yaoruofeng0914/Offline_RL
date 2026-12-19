@@ -41,7 +41,7 @@ def jobs(batch, adversarial=False, action_reward=False):
     obs_mode = "adversarial" if adversarial else "random"
     cases = ACTION_REWARD if action_reward else [(obs_mode, "obs")]
     for mode, tag in cases:
-        args = benchmark.parse_args(["--envs", ENV, "--modes", mode, "--tags", tag,
+        args = benchmark.parse_args(["--training-eval", "--envs", ENV, "--modes", mode, "--tags", tag,
                                      "--seed-pair", "2", "13", "--dataset-path", str(batch / "input")])
         for job in benchmark.plan(args, batch):
             limit_updates(job)

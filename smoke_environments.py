@@ -41,7 +41,7 @@ def relative_input(env):
 
 def jobs(batch):
     for env, pair in PAIRS.items():
-        args = benchmark.parse_args(["--algorithms", *pair, "--envs", env, "--modes", "random",
+        args = benchmark.parse_args(["--training-eval", "--algorithms", *pair, "--envs", env, "--modes", "random",
                                      "--tags", "obs", "--seed-pair", "2", "13",
                                      "--dataset-path", str(batch / "input")])
         for job in benchmark.plan(args, batch):

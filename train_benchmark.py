@@ -40,6 +40,8 @@ def parse_args(argv):
         parser.add_argument("--" + name, action="extend", nargs="+", choices=choices,
                             metavar=name.upper(), help="Choose from " + ", ".join(choices))
     parser.add_argument("--output-root", type=Path, default=ROOT / "results" / "benchmark")
+    parser.add_argument("--training-eval", action="store_true",
+                        help="Opt into legacy diagnostic rollouts and score files during training")
     parser.add_argument("--dataset-path", type=Path, help="Optional local dataset root for every algorithm")
     args = parser.parse_args(argv)
     if args.execute and not args.seed_pair:
@@ -82,19 +84,26 @@ def plan(args, batch):
             cmd = [sys.executable, "-B", str(ROOT / "clean_baseline.py"), "--train",
                    "--algorithm", algo, "--env", env, "--seed", str(train),
                    "--corruption_seed", str(corruption), "--logdir", str(directory)]
+            if args.training_eval:
+                cmd.append("--training-eval")
         else:
             cmd = [sys.executable, "-B", str(ROOT / "algos" / (algo + ".py")),
                    "--env", env, "--seed", str(train), "--corruption_seed", str(corruption),
                    "--corruption_mode", mode, "--corruption_tag", tag, "--corruption_rate", "0.3",
-                   "--eval_only", "False", "--eval_attack", "True", "--test_attack_mode", "nsaop",
+                   "--eval_only", "False", "--eval_attack", str(args.training_eval),
                    "--save_model", "True", "--use_wandb", "0", "--device", "cuda",
                    "--logdir", str(directory)]
+            if args.training_eval:
+                cmd.extend(["--test_attack_mode", "nsaop"])
+            else:
+                cmd.extend(["--checkpoint_only", "True"])
         if args.dataset_path is not None:
             cmd.extend(["--dataset_path", str(args.dataset_path)])
         if algo == "UDT":
             cmd.extend(["--use_udt", "True", "--use_gating", "True", "--use_uncertainty_weighting", "True"])
+        scores = (20 if algo in SEQUENCE else 10) if args.training_eval else 0
         yield dict(job_id=job_id, algorithm=algo, env=env, corruption_mode=mode, corruption_tag=tag,
-                   train_seed=train, corruption_seed=corruption, expected_scores=20 if algo in SEQUENCE else 10,
+                   train_seed=train, corruption_seed=corruption, expected_scores=scores,
                    log=str(directory / "console.log"), argv=cmd)
 
 
@@ -132,12 +141,26 @@ def check_output(job):
     run = runs[0].parent
     if job["corruption_mode"] == "clean":
         check_clean_params(params)
-    with (run / "training_scores.csv").open(newline="", encoding="utf-8") as stream:
-        epochs = [int(row.get("epoch") or "") for row in csv.DictReader(stream)]
-    with (run / "training_scores.jsonl").open(encoding="utf-8") as stream:
-        details = sum(1 for line in stream if line.strip())
-    if len(epochs) != job["expected_scores"] or details != len(epochs):
-        raise ValueError("Incomplete training score files")
+    if job["expected_scores"] == 0:
+        from utils import score_history
+
+        if (str(params.get("checkpoint_only")) != "True" or str(params.get("eval_attack")) != "False"
+                or str(params.get("eval_only")) != "False" or str(params.get("debug_eval")) != "False"):
+            raise ValueError("Expected checkpoint-only training")
+        epochs = score_history.schedule(*(int(params.get(k, 0)) for k in
+                                          ("num_epochs", "eval_final", "eval_every")))
+        digests = score_history.checkpoint_index(run, epochs)
+        for epoch, digest in digests.items():
+            with (run / f"policy_{epoch}.pth").open("rb") as stream:
+                if digest != score_history.checkpoint_digest(stream):
+                    raise ValueError(f"Checkpoint hash mismatch at epoch {epoch}")
+    else:
+        with (run / "training_scores.csv").open(newline="", encoding="utf-8") as stream:
+            epochs = [int(row.get("epoch") or "") for row in csv.DictReader(stream)]
+        with (run / "training_scores.jsonl").open(encoding="utf-8") as stream:
+            details = sum(1 for line in stream if line.strip())
+        if len(epochs) != job["expected_scores"] or details != len(epochs):
+            raise ValueError("Incomplete training score files")
     policies = {run / f"policy_{epoch}.pth" for epoch in epochs}
     if (len(policies) != 10 or policies != set(run.glob("policy_*.pth"))
             or not all(p.is_file() and p.stat().st_size for p in policies)):

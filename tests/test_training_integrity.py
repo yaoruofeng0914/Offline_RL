@@ -99,6 +99,61 @@ class TrainingIntegrityTest(unittest.TestCase):
             with self.subTest(algorithm=module.__name__), tempfile.TemporaryDirectory() as folder:
                 self.run_tiny(module, Path(folder))
 
+    def test_checkpoint_only_never_rolls_out_or_selects_a_model(self):
+        for module in ALL:
+            with self.subTest(algorithm=module.__name__), tempfile.TemporaryDirectory() as folder:
+                self.check_no_rollouts(module, Path(folder))
+
+    def check_no_rollouts(self, module, root):
+        cfg = training_config(module, root)
+        cfg.checkpoint_only = True
+        cfg.eval_attack, cfg.test_attack_mode = False, ""
+        logger = Mock()
+        logger.get_dir.return_value = str(root)
+        dump_params(logger, asdict(cfg))
+        with ExitStack() as stack, redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
+            synthetic_inputs(module, stack)
+            stack.enter_context(patch.object(module, "init_logger", return_value=logger))
+            stack.enter_context(patch.object(TinyEnv, "step", side_effect=AssertionError("rollout")))
+            stack.enter_context(patch.object(score_history, "training_eval", side_effect=AssertionError("eval")))
+            load = stack.enter_context(patch.object(torch, "load", wraps=torch.load))
+            module.main.__wrapped__(cfg)
+            self.assertEqual(load.call_count, 10)
+        self.assertFalse(list(root.glob("*score*")))
+        self.assertFalse(list(root.glob("best*")))
+        self.assertEqual(len(list(root.glob("policy_*.pth"))), 10)
+        steps = [c.args[1] for c in logger.record.call_args_list if c.args[0] == "update/gradient_step"]
+        self.assertEqual(steps, list(range(1, 11)))
+        hashes = score_history.checkpoint_index(root, list(range(1, 11)))
+        for epoch, digest in hashes.items():
+            path = root / f"policy_{epoch}.pth"
+            self.assertEqual(digest, hashlib.sha256(path.read_bytes()).hexdigest())
+
+    def test_rejects_nonfinite_checkpoint_even_with_matching_digest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            cfg = training_config(UDT, root)
+            cfg.checkpoint_only, cfg.eval_attack, cfg.test_attack_mode = True, False, ""
+            logger = Mock()
+            logger.get_dir.return_value = folder
+            dump_params(logger, asdict(cfg))
+            model = torch.nn.Linear(2, 1)
+            with torch.no_grad():
+                for epoch in range(1, 11):
+                    model.bias.fill_(float("nan") if epoch == 3 else epoch)
+                    score_history.save_numbered(root, epoch, model.state_dict)
+            with self.assertRaisesRegex(ValueError, "Non-finite.*policy_3"):
+                training_integrity.verify(cfg, logger, model)
+            self.assertEqual(model.bias.item(), 10.)
+
+    def test_invalid_checkpoint_only_flags(self):
+        cfg = training_config(BC, "unused")
+        cfg.checkpoint_only = True
+        cfg.eval_attack = False
+        for key, value in (("debug_eval", True), ("save_model", False), ("eval_attack", True)):
+            with patch.object(cfg, key, value), self.assertRaisesRegex(ValueError, "Checkpoint-only"):
+                training_integrity.preflight(cfg)
+
     def test_incomplete_run_fails_entry_point(self):
         with tempfile.TemporaryDirectory() as folder, self.assertRaisesRegex(ValueError, "policy_1.pth"):
             self.run_tiny(BC, Path(folder), damage=True)

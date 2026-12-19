@@ -1,6 +1,6 @@
 # Keeping every checkpoint score
 
-All nine algorithms retain the scores of each scheduled training evaluation. A separate evaluation command measures all four test conditions for the same ten checkpoints. Neither output selects an epoch or target return for the paper.
+The [benchmark launcher](benchmark_training.md) saves ten numbered policies without running training evaluations by default. The existing separate evaluation command measures four conditions on the same policies. PBC scoring is a later step and is not one of these four conditions.
 
 ## Keep the three seeds separate
 
@@ -22,14 +22,18 @@ The loader verifies the metadata, freshly sampled indices, value shape, dtype, f
 
 ## During training
 
-Use `--save_model True` for runs you plan to evaluate later. The training schedule evaluates every tenth epoch in the last 100 epochs by default.
+The benchmark uses ten checkpoints spaced ten epochs apart in the last 100 epochs. Keep `params.json`, `checkpoints.jsonl` (epoch, filename and digest) and every numbered policy. The independent evaluator uses the training configuration and policies directly. No training score file is required.
 
-| Methods | Default evaluation epochs | Training rows per run | Four-condition rows per run |
+| Methods | Checkpoint epochs | Training rows per run | Four-condition rows per run |
 | --- | --- | ---: | ---: |
-| BC, RBC, CQL, RIQL, UWMSG | 910, 920, …, 1000 | 10 | 40 |
-| DT, RDT, UDT, DeFog | 10, 20, …, 100 | 20 | 80 |
+| BC, RBC, CQL, RIQL, UWMSG | 910, 920, …, 1000 | 0 | 40 |
+| DT, RDT, UDT, DeFog | 10, 20, …, 100 | 0 | 80 |
 
 Each run corresponds to one algorithm, training configuration, environment, training seed, corruption mode and corrupted component. Each target return has its own row. The sequence models use two targets by default.
+
+### Historical runs and optional diagnostics
+
+With the explicit `--training-eval` launcher option the legacy diagnostics produce 10 rows for transition models or 20 for sequence models.
 
 - `training_scores.csv` retains the means and standard deviations of both raw and perturbed returns and their normalized scores. It records the condition actually evaluated during training. The evaluation seed column is empty because this path preserves the training RNG stream.
 - `training_scores.jsonl` includes the same fields and each episode's returns and normalized scores. The training loop performs no extra rollouts for these files.
@@ -80,7 +84,7 @@ python -B algos/UDT.py --eval_only True --checkpoint_dir "$RUN" \
 - `--eval_seed` defaults to the training seed. The two conditions share the loaded policy and start from the same evaluation seed. Their trajectories can diverge.
 - DT, RDT, UDT and DeFog require one finite `--eval_target_return` in original reward units. Omit this argument for BC, RBC, CQL, RIQL and UWMSG.
 - `--eval_attack True --test_attack_mode nsaop` evaluates clean and drift conditions. For clean and pointwise conditions use `--eval_attack True` and omit `--test_attack_mode`. Pointwise evaluation follows `--corruption_mode`. Use `--eval_attack False` for a clean-only check.
-- To keep the original checkpoint scan, omit all fixed-evaluation options. The training loop and its existing best-score files are unchanged.
+- To keep the original checkpoint scan, omit all fixed-evaluation options. The default benchmark does not generate best-score files.
 
 ### Read the results
 

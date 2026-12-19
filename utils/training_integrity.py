@@ -1,4 +1,4 @@
-"""Verify the ten saved policies against this run's periodic scores, without rollouts."""
+"""Verify the ten policies against the checkpoint index or diagnostic scores."""
 
 import csv
 import json
@@ -7,15 +7,21 @@ from itertools import product
 from pathlib import Path
 
 import numpy as np
+import torch
 
 from utils import fixed_eval, score_history
 
 
 def preflight(config):
     """Catch invalid benchmark schedules before touching the dataset."""
+    if config.checkpoint_only:
+        if not config.save_model or config.eval_only or config.debug_eval or config.eval_attack:
+            raise ValueError("Checkpoint-only training requires saving and disables evaluation")
     if not config.save_model:
         return
     score_history.schedule(config.num_epochs, config.eval_final, config.eval_every)
+    if config.checkpoint_only:
+        return
     if hasattr(config, "target_returns"):
         targets = config.target_returns
         if len(targets) != 2 or len(set(targets)) != 2 or not all(map(math.isfinite, targets)):
@@ -29,6 +35,8 @@ def _check_params(root, config, sequence):
     fields = ("alg_type", "env", "seed", "corruption_seed", "corruption_mode", "corruption_tag",
               "eval_attack", "eval_attack_mode", "test_attack_mode", "num_epochs", "eval_final",
               "eval_every", "save_model")
+    if config.checkpoint_only:
+        fields += ("checkpoint_only",)
     fields += ("target_returns", "n_episodes") if sequence else ("eval_episodes",)
     for name in fields:
         if name not in params or str(params[name]) != str(getattr(config, name)):
@@ -107,7 +115,10 @@ def verify(config, logger, model):
     diff = sorted(p.name for p in actual.symmetric_difference(paths.values()))
     if diff:
         raise ValueError("Missing or unexpected checkpoints: " + ", ".join(diff))
-    digests = _check_scores(root, config, rounds, targets, count)
+    if config.checkpoint_only:
+        digests = score_history.checkpoint_index(root, rounds)
+    else:
+        digests = _check_scores(root, config, rounds, targets, count)
     # Check the exact trained architecture. Preserve final weights even on a failed load.
     original = {k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()}
     try:
@@ -118,6 +129,12 @@ def verify(config, logger, model):
                 raise ValueError(f"Cannot load {path.name}") from exc
             if digest != digests[epoch]:
                 raise ValueError(f"Checkpoint hash mismatch: {path.name}")
+            if config.checkpoint_only:
+                # No rollout will expose invalid policy parameters during training.
+                finite = [torch.isfinite(p.detach()).all() for p in model.parameters()]
+                if finite and not torch.stack(finite).all().item():
+                    raise ValueError(f"Non-finite policy parameters: {path.name}")
     finally:
         model.load_state_dict(original, strict=True)
-    logger.info(f"Verified {len(paths)} checkpoints and {len(paths) * len(targets)} training scores")
+    scores = 0 if config.checkpoint_only else len(paths) * len(targets)
+    logger.info(f"Verified {len(paths)} checkpoints and {scores} training scores")

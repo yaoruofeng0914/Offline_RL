@@ -18,6 +18,7 @@ def parse_args(argv=None):
     parser.add_argument("--seed", type=seed, required=True)
     parser.add_argument("--corruption_seed", type=seed, required=True,
                         help="Paired run identifier only. No corruption is generated.")
+    parser.add_argument("--training-eval", action="store_true", help="Enable diagnostic clean rollouts")
     parser.add_argument("--dataset_path")
     parser.add_argument("--logdir")
     parser.add_argument("--checkpoint_dir")
@@ -26,7 +27,7 @@ def parse_args(argv=None):
     if args.train:
         if not args.logdir or args.checkpoint_dir is not None or args.eval_seed is not None:
             parser.error("Training requires --logdir and accepts no evaluation parameters")
-    elif args.logdir is not None or not args.checkpoint_dir or args.eval_seed is None:
+    elif args.training_eval or args.logdir is not None or not args.checkpoint_dir or args.eval_seed is None:
         parser.error("Evaluation requires --checkpoint_dir and --eval_seed and accepts no --logdir")
     return args
 
@@ -46,6 +47,7 @@ def clean_config(module, args):
         cfg.dataset_path = args.dataset_path
     if args.train:
         cfg.logdir = args.logdir
+        cfg.checkpoint_only = not args.training_eval
     else:
         cfg.eval_only = cfg.eval_attack = cfg.eval_all_checkpoints = True
         cfg.eval_component = args.eval_component

@@ -90,6 +90,7 @@ class TrainConfig:
     dataset_path: str = os.path.expanduser("~/Offline_RL/")
     sample_ratio: float = 1.0
     save_model: bool = False
+    checkpoint_only: bool = False
     debug_eval: bool = False
     ###### corruption
     corruption_agent: str = "IQL"  # "EDAC"
@@ -841,14 +842,18 @@ def train(config: TrainConfig, logger: Logger):
         time_end = time.time()
         epoch_time = time_end - time_start
 
-        # validation in the env for the actual online performance
+        # Save on the original schedule, with optional diagnostic rollouts.
         if epoch % config.eval_every == 0 and epoch > (config.num_epochs - config.eval_final):
-            model.eval()
-            eval_log = score_history.training_eval(
-                config, logger, epoch, eval_fn, env, model, eval_attacker,
-                checkpoint=model.state_dict,
-            )
-            model.train()
+            if config.checkpoint_only:
+                score_history.save_numbered(logger.get_dir(), epoch, model.state_dict)
+                eval_log = {}
+            else:
+                model.eval()
+                eval_log = score_history.training_eval(
+                    config, logger, epoch, eval_fn, env, model, eval_attacker,
+                    checkpoint=model.state_dict,
+                )
+                model.train()
             logger.record("epoch", epoch)
             logger.record("epoch_time", epoch_time)
             for k, v in eval_log.items():
@@ -862,6 +867,9 @@ def train(config: TrainConfig, logger: Logger):
                 update_log = {f"update/{k}": v for k, v in log_dict.items()}
                 wandb.log({"epoch": epoch, **update_log})
                 wandb.log({"epoch": epoch, **eval_log})
+
+            if config.checkpoint_only:
+                continue
 
             score_att = max(eval_log[f"eval/{config.target_returns[0]}_normalized_score_mean_att"],
                             eval_log[f"eval/{config.target_returns[1]}_normalized_score_mean_att"])

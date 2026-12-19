@@ -79,6 +79,40 @@ def checkpoint_digest(stream):
     return digest.hexdigest()
 
 
+def _save(directory, epoch, checkpoint):
+    import torch  # The standalone CSV merger does not need PyTorch.
+
+    path = Path(directory) / f"policy_{epoch}.pth"
+    torch.save(checkpoint(), path)
+    with path.open("rb") as stream:
+        return dict(epoch=epoch, file=path.name, sha256=checkpoint_digest(stream))
+
+
+def save_numbered(directory, epoch, checkpoint):
+    """Keep the original policy/trainer payload and bind each epoch to its file."""
+    row = _save(directory, epoch, checkpoint)
+    with (Path(directory) / "checkpoints.jsonl").open("a", encoding="utf-8") as stream:
+        print(json.dumps(row), file=stream)
+
+
+def checkpoint_index(root, rounds):
+    """Read a complete checkpoint-only run. A digest is never a score."""
+    if any(root.glob("training_scores.*")) or any(root.glob("*score*.txt")):
+        raise ValueError("Unexpected training scores in checkpoint-only run")
+    rows = (root / "checkpoints.jsonl").read_text(encoding="utf-8").splitlines()
+    if len(rows) != len(rounds):
+        raise ValueError(f"Expected {len(rounds)} checkpoint records")
+    digests = {}
+    for epoch, line in zip(rounds, rows):
+        row = json.loads(line)
+        if (not isinstance(row, dict) or row.get("epoch") != epoch
+                or row.get("file") != f"policy_{epoch}.pth"
+                or not isinstance(row.get("sha256"), str) or len(row["sha256"]) != 64):
+            raise ValueError(f"Invalid checkpoint record at epoch {epoch}")
+        digests[epoch] = row["sha256"]
+    return digests
+
+
 def training_eval(config, logger, epoch, evaluate, env, model, attacker=None, *, checkpoint=None):
     """Record the existing periodic evaluation without adding rollouts or reseeding."""
     cfg = copy(config)
@@ -91,12 +125,7 @@ def training_eval(config, logger, epoch, evaluate, env, model, attacker=None, *,
         condition = cfg.eval_attack_mode
     digest = None
     if cfg.save_model:
-        import torch  # The standalone CSV merger does not need PyTorch.
-
-        path = Path(logger.get_dir()) / f"policy_{epoch}.pth"
-        torch.save(checkpoint(), path)
-        with path.open("rb") as stream:
-            digest = checkpoint_digest(stream)
+        digest = _save(logger.get_dir(), epoch, checkpoint)["sha256"]
     record(logger.get_dir(), "training_scores", cfg, epoch, condition, metrics, digest=digest)
     return metrics
 

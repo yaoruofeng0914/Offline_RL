@@ -42,7 +42,9 @@ class CleanBaselineTest(unittest.TestCase):
         self.assertEqual([j for j in mixed if j["corruption_mode"] != "clean"], before)
         self.assertEqual(len(mixed), 1512)
         self.assertEqual(len({j["job_id"] for j in mixed}), len(mixed))
-        self.assertEqual(sum(j["expected_scores"] for j in mixed), 20790)
+        self.assertEqual(sum(j["expected_scores"] for j in mixed), 0)
+        diagnostic = jobs("--modes", "random", "adversarial", "clean", "--training-eval")
+        self.assertEqual(sum(j["expected_scores"] for j in diagnostic), 20790)
         self.assertCountEqual([(j["algorithm"], j["env"], j["train_seed"]) for j in fresh],
                               product(launcher.BASELINES, RATIOS, range(3)))
         self.assertEqual(fresh, jobs("--modes", "clean"))
@@ -72,7 +74,7 @@ class CleanBaselineTest(unittest.TestCase):
             self.assertEqual((cfg.corruption_obs, cfg.corruption_act, cfg.corruption_rew,
                               cfg.corruption_next_obs, cfg.corruption_rate), (0.,) * 5)
             self.assertEqual(cfg.sample_ratio, RATIOS[cfg.env])
-            self.assertTrue(cfg.save_model)
+            self.assertTrue(cfg.save_model and cfg.checkpoint_only)
             self.assertFalse(cfg.eval_attack or cfg.eval_only or cfg.use_wandb or cfg.test_attack_mode)
             self.assertIsNone(cfg.eval_seed)
             if cfg.alg_type == "RBC":
@@ -125,15 +127,15 @@ class CleanBaselineTest(unittest.TestCase):
             stack.enter_context(patch.object(module.d4rl, "qlearning_dataset", transitions, create=True))
             loader = getattr(module, "dt_func", module)
             stack.enter_context(patch.object(loader, "attack_dataset", side_effect=AssertionError("attack")))
-            with patch.object(torch, "load", wraps=load) as reads:
+            with patch.object(torch, "load", wraps=load) as reads, \
+                    patch.object(TinyEnv, "step", side_effect=AssertionError("training rollout")):
                 clean.main(job["argv"][3:])
                 self.assertFalse(any(str(c.args[0]).endswith("3000.pt") for c in reads.call_args_list))
             run = Path(launcher.check_output(job))
-            scores = [json.loads(s) for s in (run / "training_scores.jsonl").read_text().splitlines()]
-            self.assertEqual(len(scores), job["expected_scores"])
-            self.assertEqual({r["condition"] for r in scores}, {"clean"})
-            self.assertTrue(all(r["reward_mean_raw"] == r["reward_mean_att"] for r in scores))
-            hashes = {r["sha256"] for r in scores}
+            self.assertFalse(list(run.glob("training_scores.*")))
+            index = [json.loads(s) for s in (run / "checkpoints.jsonl").read_text().splitlines()]
+            self.assertEqual([r["epoch"] for r in index], list(range(1, 11)))
+            hashes = {r["sha256"] for r in index}
             stack.enter_context(patch.object(torch, "load", side_effect=local_load))
             stack.enter_context(patch.object(module, "train", side_effect=AssertionError("retraining")))
             base = ["--algorithm", name, "--env", ENV, "--dataset_path", str(root),
@@ -143,7 +145,7 @@ class CleanBaselineTest(unittest.TestCase):
                 result = clean.main([*base, "--eval-component", component])
                 self.assertEqual(result["corruption_mode"], "none")
                 self.assertEqual(result["corruption_tag"], component)
-                self.assertEqual(result["rows"], 4 * job["expected_scores"])
+                self.assertEqual(result["rows"], 80 if name in launcher.SEQUENCE else 40)
                 self.assertEqual(result["random_eps"], 30 if component == "rew" else 1)
                 self.assertEqual({p["sha256"] for p in result["checkpoints"]}, hashes)
             base[-1] = "1001"
