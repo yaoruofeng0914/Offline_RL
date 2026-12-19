@@ -298,3 +298,11 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 学校端按五个字段及轨迹重复次数比对。三项 Kitchen 中，complete 的 19 条、mixed 和 partial 各 613 条完整轨迹在两种文件中均发生重排，无未闭合尾行。DT、RDT、UDT 的输入顺序与 BC、DeFog 不同，同一污染索引可能指向不同样本。
 - 随机和对抗各 27 份旧缓存可读，54 份均通过索引分区、范围与形状检查。Kitchen 的 18 个键覆盖两种顺序。切换污染种子后，27 个对抗缓存键均不变。回执未证明历史缓存与当前输入的数值对应关系，也不能据此判定所有历史分数失效。
 - 本次验收覆盖路径、轨迹顺序和缓存检查。未改变代码、数据或缓存，未开启训练或实际策略评估。建议先统一加载规则并对九个算法做小范围回归测试，再单独隔离旧缓存并验证来源、顺序与污染种子。尚未下发下一项任务。
+
+## 2026-12-19（UTC+8） · DATA-002 · READY · 研究端
+
+- 从 [5c3ff72](https://github.com/yaoruofeng0914/Offline_RL/commit/5c3ff727e61e392b0d803857dae804a70d271596) 提交到 [dev 提交 f11247a](https://github.com/yaoruofeng0914/Offline_RL/commit/f11247a188ac5117409d184d02d5c46cae94d448)，目标树 `a330e3029b5632d1cf5bcb21ffc6de06f6b76155`。远端差异与本地逐文件核对，共 14 个 Python 文件。main 保留原版。[公共加载函数](https://github.com/yaoruofeng0914/Offline_RL/blob/f11247a188ac5117409d184d02d5c46cae94d448/utils/dataset_io.py)统一训练、独立评估与干净参考，MuJoCo 用 0.1、Adroit 用 0.01 的比例 PT，Kitchen 全量改用原始 HDF5。沿用各算法在读取之后各自的处理方式。
+- 在旧版实际入口用合成数据、模拟环境及内存 I/O 复现。RBC、CQL、RIQL、UWMSG 训练各有 54 组路径不符，DT、RDT、UDT 在 Kitchen 的训练和评估各有 18 组路径不符。两条相反顺序的轨迹对照在后三个模型上也复现了重排。
+- 在新版运行相同检查，486 组配置均按预期读取，四个序列模型保留原轨迹顺序，模拟受扰位置和独立干净读取均正确。研究端另复现了 PyTorch 2.6 读取 NumPy 比例 PT 时的默认加载错误。仅在读取比例 PT 时临时允许所需的 NumPy 数组构造和数值类型，显式使用 `weights_only=True`。临时文件读写与异常后恢复检查通过。
+- 研究端 Python 3.12.16、PyTorch 2.6.0+cpu、NumPy 2.3.5。Bash 语法及 Python 3.8 语法解析通过。[数据加载测试](https://github.com/yaoruofeng0914/Offline_RL/blob/f11247a188ac5117409d184d02d5c46cae94d448/tests/test_dataset_sources.py) 4/4，既有 31/31，合计 35/35，无跳过。D4RL 与 W&B 只作导入占位。另以临时 PT 与模拟 HDF5 接口试跑学校端核对命令。未在研究端读取实际数据或既有模型。
+- 已下发[学校端 CPU 复测与干净输入核查](TASKS.md)。本项不变更污染逻辑或缓存。旧缓存仍可能按错误顺序回填受扰值，未启动正式训练或评估。待收到用户通知后验收。
