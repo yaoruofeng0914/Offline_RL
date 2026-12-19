@@ -3,7 +3,6 @@ import os, sys
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 from utils import score_history
-from utils.outlier_correction import write_corrections
 from utils.dataset_io import load_clean_dataset
 from typing import Any, DefaultDict, Dict, List, Optional, Tuple
 import gym
@@ -106,7 +105,9 @@ class SequenceDataset:
         self.float_dtype = np.float32
 
     def correct(self, traj_indexs, time_steps, correct_data, correct_type):
-        write_corrections(self.dataset, traj_indexs, time_steps, correct_data, correct_type, self.reward_scale)
+        for i, (tarj_i, step_j) in enumerate(zip(traj_indexs, time_steps)):
+            if step_j < self.dataset[tarj_i][correct_type].shape[0]:
+                self.dataset[tarj_i][correct_type][step_j] = correct_data[i]
 
     def __prepare_sample(self, traj_idx, start_idx, recalculate_return):
         traj = self.dataset[traj_idx]

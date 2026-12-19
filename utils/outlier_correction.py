@@ -1,4 +1,4 @@
-"""Training-time action and reward correction shared by RDT and UDT."""
+"""Training-time action and reward correction for the current UDT implementation."""
 
 import numpy as np
 import torch
