@@ -2,6 +2,30 @@
 
 Use `bash train.sh` from the repository root. The default is a preview. It prints one JSON object per pending job to stdout and the totals to stderr. Previewing creates no files and launches no training processes. A stage preview rechecks earlier successful outputs in the same output root.
 
+## One-command background queue on Linux
+
+Use a dedicated checkout, the existing offline_rl environment and the same local data root throughout. Check that the GPU is free, that the nine inputs and nine IQL models are the approved copies, and that storage and quota cover outputs and the corruption cache. Keep the accepted BENCH-001 run separately. Use one output root for the entire campaign. The commands below use this checkout's `results/benchmark`.
+
+After approval for stage 1, run this once in the checkout. The default data root on a first start is `~/Offline_RL`. If your data lives elsewhere, append `--dataset-path "$INPUT_ROOT"` with the directory that contains `datasets/` and `original/`. Later starts reuse the recorded path.
+
+```bash
+python -B train_queue.py start
+```
+
+The script checks input files, cache and output access and a single visible CUDA device. It starts the existing two-worker scheduler in a private detached tmux session (`-L offline-rl-queue`, session `training`). When tmux is absent it uses a separate Linux session with redirected standard streams. On an interactive terminal it also displays a read-only dashboard. For a short-lived command from Codex use `python -B train_queue.py start --detach`. Wait for the launch confirmation, then check that both expected jobs appear and the logs advance. The dashboard and SSH client can close without sending a stop signal to the scheduler. The host must remain powered on and permit background user processes after logout.
+
+| Command | Effect |
+| --- | --- |
+| `python -B train_queue.py check` | Check inputs and CUDA without starting training. Use the same data override as for start. |
+| `python -B train_queue.py watch` | Refresh every five seconds. Ctrl+C exits the viewer only. |
+| `python -B train_queue.py status` | Print a single snapshot, including the path to the local launcher log. |
+
+The display counts distinct successful job IDs across attempts plus the one previously accepted BENCH-001 job. Stage 1 starts at 1/504, with 0/503 new successes, and the complete plan starts at 1/2,520. Each validated success contributes ten checkpoints. The viewer reads the scheduler records without rehashing model files. Per-worker epoch hints come from the tails of the console logs. Once two new jobs finish, the time estimate extrapolates the current batch's throughput. Different algorithms and environments can change the rate significantly.
+
+The worker writes `queue.json` atomically and keeps one `queue-<token>.log` per launch. A second start for the same live stage shows its status. A failure stops further dispatch and drains any other running job. Inspect the indicated logs first. After resolving a failure or host interruption, repeat the original start command in the same checkout and environment. The scheduler revalidates previous successes and starts unfinished jobs from scratch in a new batch. It rejects inconsistent history. There is no automatic retry or boot service.
+
+Stage 1 stops for review. Only after separate approval, `python -B train_queue.py start --stage 2` requests the remaining four seed pairs. It first rechecks stage 1. Neither stage starts PBC or training-time rollouts.
+
 ## Formal benchmark on one RTX 3090
 
 Use one Linux launcher and one persistent output root for all eight baselines. There are two training slots **in total**, shared by DT, RDT, DeFog, BC, RBC, CQL, RIQL and UWMSG. Each slot runs an independent CUDA training process. When a worker exits and its output passes validation, the next pending job can start. A single remaining job runs on its own. Both workers inherit the same GPU selection. The numerical libraries use one thread per worker.
