@@ -471,3 +471,10 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 学校端 CPU 专项 1/1 通过，完整回归含专项共 46/46 通过，两次退出码均为 0，无跳过。DT 与 RDT 各四种模式共 8 个子用例。第 5、10 轮分别核对两个目标回报，共 32 条临时记录。训练种子 2、污染种子 13 均为调试值。
 - 随机和对抗模式均传入对应攻击器，关闭与漂移模式均未传入外部攻击器。合成奖励的原始回报为 1，clean、random、adversarial、drift 分别为 1、1.5、−2、0.85，与预期一致。上述数值仅用于回归断言，不计入 benchmark。
 - 学校端报告独立开发区干净，原工程未改动。专项只覆盖合成奖励分量，未核验真实环境、已有权重或 GPU 表现，未启动正式训练或评估。任务结束，无新任务下发。
+
+## 2026-12-19（UTC+8） · TRAIN-003 · READY · 研究端
+
+- [TRAIN-002 验收](https://github.com/yaoruofeng0914/Offline_RL/commit/84ade8195c829883581bb00c8be33f1db6b05dd9)后，按用户确认修复九个算法训练异常仍可能返回成功的问题。自 `8165ea4f2362fea2cdcc2875803a3103c914d6a5` 至 [dev 459af97](https://github.com/yaoruofeng0914/Offline_RL/commit/459af970eb9ec1bcdcf6cf1332e18717d1d92eb3)，BC、CQL、DT、DeFog、RBC、RDT、RIQL、UDT、UWMSG 均在原有异常日志之后新增一行 `raise`，并新增[入口异常回归测试](https://github.com/yaoruofeng0914/Offline_RL/blob/459af970eb9ec1bcdcf6cf1332e18717d1d92eb3/tests/test_training_exit.py)。旧版 eval_only 共用异常处理，失败也会向上传播。固定评估、模型、损失、超参数、种子与污染逻辑不变。
+- 已核对 34 个基线文件对象。研究端使用 Python 3.12.16、PyTorch 2.6.0 CPU 和 NumPy 2.3.5，D4RL 与 W&B 用导入占位。用模拟任务替换训练函数，保留实际命令行解析和临时日志。修改前九个正常进程和九个模拟异常进程均返回 0。修改后正常组 9/9 返回 0，异常组 9/9 返回 1，错误类型、消息和调用栈保留在日志中，标准错误也可见原始异常。
+- 相同专项在旧版的 18 个失败子用例均未向上抛出异常。新版专项 3/3 通过，训练与旧版评估共 36 个子用例。完整 CPU 回归 49/49 通过，无跳过。已回读 dev 提交、代码树、十项文件差异及文件对象。main 保持原版。
+- 已下发[学校端复测](TASKS.md)。未启动正式训练或评估。此次确认单个 Python 进程的状态，批处理脚本仍需逐项收集退出码，十份权重与全部分数的完整性另行验证。
