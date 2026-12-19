@@ -736,3 +736,12 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 由 [ec5e0af](https://github.com/yaoruofeng0914/Offline_RL/commit/ec5e0af6b1b94647107d6b5abdca97f00ccb4c18) 正常前进至 [dev 31292e8](https://github.com/yaoruofeng0914/Offline_RL/commit/31292e8eeb4dc8b57f2b5a2a83eb3d6966373806)，树 `53fb8e69ba67349f0f63fd707548d0060c91d6de`。恢复 algos/RDT.py 和 utils/dt_functions.py，两份文件对象均与[TRAIN-010 版本 a10ae29](https://github.com/yaoruofeng0914/Offline_RL/commit/a10ae297f702d38ae7cc985d485288327adf95d2)一致。保留此前统一的污染种子、评估、十个检查点及计分记录。utils/outlier_correction.py 只更新模块说明，现有 UDT 代码与运行逻辑不变。tests/test_outlier_correction.py 分开核对两种既有行为。main 未动。
 - 研究端使用 Python 3.12.16、PyTorch 2.6.0+cpu、NumPy 2.3.5，D4RL 和 W&B 使用导入占位。恢复前有两处断言识别出 RDT 的写回与重算差异。恢复后合成 CPU 专项 8/8、完整回归 99/99，均退出 0、无跳过。第 50 和 51 轮触发条件、动作与观测对照通过。缩放 0.001 的合成例中，RDT 写入 0.007，随后采样约 0.000007。保留该行为是为了复现。NumPy 2.3.5 单独检查时提示旧版单元素数组转标量写法已弃用，未改基线。未比较性能。
 - Python 3.8 语法解析、差异检查和远端回读通过。学校端待同步验证，无 GPU 或真实数据任务。
+
+## 2026-12-19（UTC+8） · TRAIN-011R · REPORTED · 学校端
+
+- 协作提交 `5fb65ecd1b2106310cd68c53058ec0f21946c7e5`，TASKS.md 对象 `e6cef2b53b3970187bb37c3fb074a2f21925b1a8`。旧 TRAIN-011 已撤回，未执行旧任务。无重复回执、残留任务或待提交改动。
+- 独立 dev 从 `a10ae297f702d38ae7cc985d485288327adf95d2` 直接快进到 `31292e8eeb4dc8b57f2b5a2a83eb3d6966373806`。经 ec5e0af 的两段单父提交链、六个及四个变更文件、目标树与四个文件对象均与任务一致。未在中间提交跑测试。结束时 HEAD 和树符合预期，索引和工作区干净，无未跟踪文件。
+- diff --check 和基线差异检查均退出 0。algos/RDT.py 与 utils/dt_functions.py 两个对象均与 a10ae29 相同，逐字节无差异。净变更仅涉及两个 UDT 文件、校正辅助模块及专项测试。
+- offline_rl，Python 3.8.20、PyTorch 2.4.1+cu124、NumPy 1.21.6，隐藏 GPU，合成数据。专项 8/8，完整 CPU 回归含专项 99/99，均退出 0、跳过 0。可选 Flow 和 CARLA 导入警告未影响测试。
+- Hopper 缩放 0.001 时 RDT 直接写回 0.007，再采样约 0.000007，RTG 按原路径重算。测试内缩放 1 的断言通过。边界仅注入第 50、51 轮各 3 步，频率 2，动作与奖励仅在第 51 轮步号 0、2 校正，观测不触发。现有 UDT 独立断言通过。
+- 仅确认合成测试下的原有行为，未验证真实数据或性能。未运行额外缩放实验、GPU 作业、正式训练或独立评估，未开展新版 UDT 设计。
