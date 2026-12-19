@@ -869,3 +869,10 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 旧版与新版的 BENCH-001 清单、原默认清单和八基线五组污染清单均逐项一致。首批仍为 3 项、30 个编号检查点、60 条训练期分数，清单摘要前 16 位为 `16eb9a668cf282fa`。预览七种训练条件时显式选择 `--modes clean random adversarial`，只补 Clean 时仅选 `--modes clean`，详见[使用说明](https://github.com/yaoruofeng0914/Offline_RL/blob/f011d4c73821239789696774d294171e680967ce/docs/benchmark_training.md)。单组 504 项，前三组 1,512 项，五组 2,520 项。五组包含原污染训练 2,160 项和 Clean 360 项，保留全部 25,200 个编号检查点及 34,650 条训练期分数，选分规则待定。
 - 按 TRAIN-013 的八个模型大小上限、每算法每组 63 项、每项 10+3 份估算，模型约 37.98 GiB/组，按 38 GiB 计。参数、日志和分数另计 4 GiB/组，沿用每个不同污染种子 0.25 GiB 缓存和一次性 4 GiB 临时空间。五组预算 215.25 GiB。按历史可用空间计算余量 288.55 GiB，个人配额和实际剩余量待复核。
 - [BENCH-001](TASKS.md) 保持原任务文件对象 `57212613fc433d57e196d6d75e566c840ef735f3`。本次只更新[项目进展](PROJECT.md)和本日志，未下发 Clean 执行任务，未触发学校端同步、正式训练或批量评估。
+
+## 2026-12-20（UTC+8） · BENCH-001 · 训练污染规则确认
+
+- 用户确认 Random 和 Adversarial 的观测、动作、奖励污染统一沿用 RDT 官方实现。已将注入位置、抽样方式、扰动幅度、IQL 优化及配对种子写入[项目进展](PROJECT.md)。Clean、训练期评估和后续 PBC 测试方案保持不变。
+- 研究端对照[RDT 官方实现 865fb60](https://github.com/jiawei415/RobustDecisionTransformer/blob/865fb60632153ed7d8a49e7941b675f026480006/utils/attack.py#L206-L346)与[本项目实现 7c38104](https://github.com/yaoruofeng0914/Offline_RL/blob/7c381049f803d6ba1edf22cd56fd1da35398967c/utils/attack.py#L293-L512)，核对六种数值变换、对抗初始化、优化目标和更新过程。保留官方实现中首次 Q 计算的双重标准差缩放，后续每步执行投影。与论文附录 C.1 对初始变量范围的描述存在差异。八个算法的强度配置及启动器污染概率一致。开发分支与 CLEAN-001 的训练污染模块文件对象相同。
+- 决策前已在冻结版上完成 2,160 项污染训练配置解析、19 项 CPU 测试及八算法 × 六条件合成数据检查。相同输入和污染种子下选中位置一致，同条件跨算法写入值相同，最终扰动满足范围约束。合成对照表明改变初始化可能改变最终样本，未据此判断真实任务中的攻击强度或得分。
+- 本次仅更新两份协作文档。[BENCH-001](TASKS.md) 任务文件对象仍为 `57212613fc433d57e196d6d75e566c840ef735f3`，学校端任务仍限于 DT、Hopper、Random-Obs 的前三组。未改源码、未下发其他任务、未触发训练或评估。
