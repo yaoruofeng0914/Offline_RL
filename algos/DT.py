@@ -537,6 +537,7 @@ def main(config: TrainConfig):
     except Exception:
         error_info = traceback.format_exc()
         logger.error(f"\n{error_info}")
+        raise
 
 
 if __name__ == "__main__":
