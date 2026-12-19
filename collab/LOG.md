@@ -853,3 +853,9 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - [TRAIN-013 验收记录](https://github.com/yaoruofeng0914/Offline_RL/blob/4a8e4a48c161f19d0ff950a5d285eb691fec69c8/collab/TASKS.md)通过。研究端推荐以 DT 为新版 UDT 的基础对照。TRAIN-008 至 TRAIN-010 已覆盖 Hopper 六种训练污染组合的单卡短测。首批候选为 DT、Hopper medium-replay v2、随机观测污染、前三组。仅在用户向学校端指定执行 BENCH-001 后启动。
 - 对照 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) 核对 29 份本地相关文件，脚本语法通过。在隔离 CPU 环境按正式配对只读预览，首批三项用实际 DT 命令行解析器和配置预检逐项核验。检查污染率 0.3、10% 数据子集、每项 100,000 次更新、十个编号、两个目标、无独立评估种子，均符合预期。预览未创建批次。首批清单摘要前 16 位为 `16eb9a668cf282fa`。
 - 首批 3 项包含在 Hopper 的 18 项内，也包含在 DT 前三组的 162 项内。通过验收后只需补 Hopper 其他 15 项和其他八个环境 144 项。八算法前 3 组 1,296 项、后 2 组 864 项，交集为空，并集恰好覆盖 2,160 项。计数均为计划值。未修改代码、启动正式训练、独立评估或 GPU 作业。
+
+## 2026-12-19（UTC+8） · PBC 种子决策与 BENCH-001 执行授权 · 研究端
+
+- 用户确认[五组种子与 PBC 环境种子区间](PROJECT.md)。组索引 i 从 0 到 4，训练种子 i，训练污染种子 1000+i，独立评估与 PBC 攻击基准种子 2000+i。测试回合 j 从 0 到 9。PBC 扰动按照攻击基准种子和回合编号派生，时序和偏差分开采样。环境初始化种子为 10000+100×i+j，同组相同条件按回合在各算法和检查点间配对。
+- 合成检查中，旧环境种子公式产生 14 个不同值，新方案产生 50 个。草稿生成 50 条不同的 PBC 序列，同组同回合的短序列与长序列前缀一致。仅记录设计，后续开发 PBC 时再修改初始化、日志与汇总校验。本次未改代码或开展独立评估。
+- 用户已授权按[原 BENCH-001 任务](https://github.com/yaoruofeng0914/Offline_RL/blob/2c75a63ae8c2609265f923a19ea4b4ebc0a1ef19/collab/TASKS.md)启动 DT 的 Hopper 随机观测污染正式训练，限 (0,1000)、(1,1001)、(2,1002)。保留原任务文件对象 `57212613fc433d57e196d6d75e566c840ef735f3` 以便查重。未授权其他组合。研究端核对 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) 的 29 份相关文件，脚本语法和三组实际参数解析均通过。只读预览退出 0，摘要前 16 位为 `16eb9a668cf282fa`，预计 30 个编号检查点、60 条训练期分数。未传独立评估种子。学校端尚未回传启动信息，状态保持 `READY`。GitHub 按需同步，不自动触发训练。
