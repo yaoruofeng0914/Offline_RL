@@ -16,10 +16,10 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | 保留 RDT 原有基线。TRAIN-011 旧复测已撤回，学校端已核对基线恢复并完成 CPU 回归，待研究端验收 |
+| 当前阶段 | TRAIN-011R 已验收，RDT 基线与 TRAIN-010 一致。暂无待执行任务 |
 | 最近任务 | [TRAIN-011R · 同步并核对 RDT 基线](TASKS.md) |
-| 当前状态 | `REPORTED` |
-| 最近完成 | [dev 31292e8](https://github.com/yaoruofeng0914/Offline_RL/commit/31292e8eeb4dc8b57f2b5a2a83eb3d6966373806) 恢复 `algos/RDT.py` 和 `utils/dt_functions.py`，两者与[TRAIN-010 版本 a10ae29](https://github.com/yaoruofeng0914/Offline_RL/commit/a10ae297f702d38ae7cc985d485288327adf95d2)逐字节相同。UDT 现有实现未改动 |
+| 当前状态 | `VERIFIED` |
+| 最近完成 | [学校端回执 4cfcf80](https://github.com/yaoruofeng0914/Offline_RL/commit/4cfcf80875639ed43216470861c5c1d5cf6e9887)对应 [dev 31292e8](https://github.com/yaoruofeng0914/Offline_RL/commit/31292e8eeb4dc8b57f2b5a2a83eb3d6966373806)。已确认 `algos/RDT.py` 和 `utils/dt_functions.py` 与[TRAIN-010 版本 a10ae29](https://github.com/yaoruofeng0914/Offline_RL/commit/a10ae297f702d38ae7cc985d485288327adf95d2)逐字节相同。保留统一种子、检查点与评估流程 |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端在 EVAL-001 中获准后通过终端 Git 抓取 dev 并快进独立工作区。协作文档通过 GitHub 连接器同步 |
 | 代码基线 | 固定使用 GitHub 原版 `a946e0029de2aa1ec1947f760b8ab2a78afad974`。main 保留原版，dev 用于逐项开发，codex-sync 只同步协作记录 |
@@ -27,10 +27,10 @@
 | 本地存储 | 学校端报告可用约 507.27 GiB。按每对训练与污染种子 486 次训练、4,860 份编号检查点估算，1、3、5 对种子约需 43.25、121.25–121.75、199.25–200.25 GiB。历史文件估算仅供规划，开跑前复核配额、实际单次产物与余量 |
 | 实验资源 | 指定一台 Ubuntu 主机，一张 RTX 3090（24 GiB）。`offline_rl` 环境为 Python 3.8.20、PyTorch 2.4.1+cu124。原生 SSH 与获批的 Codex 命令均通过基础 CUDA 运算检查 |
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
-| 验证范围 | 研究端与学校端合成 CPU 专项均为 8/8，完整回归 99/99。原奖励写回、第 50 和 51 轮校正时机、后续批次 RTG 重算通过检查。详见[反馈日志](LOG.md) |
+| 验证范围 | 学校端合成 CPU 专项 8/8，完整回归 99/99（含专项），无跳过。研究端验收时另行复跑专项 8/8。原奖励写回、第 50 和 51 轮触发条件、后续批次 RTG 重算均符合预期。详见[反馈日志](LOG.md) |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 研究端核对 TRAIN-011R 回执并验收。学校端已停止 |
-| 当前边界 | 终止 RDT 缩放对照计划。新版 UDT 后续独立设计。未启动正式训练或独立评估，正式种子组合与最终选分方式待定 |
+| 下一步 | 待用户确认后再安排下一项。学校端已停止，当前无待执行任务 |
+| 当前边界 | RDT 缩放对照已取消。新版 UDT 后续独立设计。本次未测试真实数据或性能，未启动正式训练或独立评估。正式种子组合与最终选分方式仍待确定 |
 
 ## 协作方式
 
@@ -69,3 +69,4 @@
 - 2026-12-19 完成 TRAIN-008 验收。[学校端回执 65d8e42](https://github.com/yaoruofeng0914/Offline_RL/commit/65d8e423a50fc350f9008f547b9fd9082d2feadb)与 [dev dd2f8a2](https://github.com/yaoruofeng0914/Offline_RL/commit/dd2f8a2eb58deb9acdd5452ca510e1dc20aaa049) 一致。九个算法通过 Hopper 随机观测污染单卡短测，严格回读 90 份编号检查点，保留 130 条调试分数。未启动正式训练。
 - 2026-12-19 完成 TRAIN-009 验收。[学校端回执 b262cd6](https://github.com/yaoruofeng0914/Offline_RL/commit/b262cd6f9cf2bc7f6f8231de51a3db1b93fad8d2)与 [dev ec9b965](https://github.com/yaoruofeng0914/Offline_RL/commit/ec9b965bc227e6797d91542c977accd315d893b8) 一致。Hopper 对抗观测扰动生成一次，九个算法复用同一缓存，严格回读 90 份编号检查点，保留 130 条调试分数。未启动正式训练。
 - 2026-12-19 完成 TRAIN-010 验收。[学校端回执 436dd66](https://github.com/yaoruofeng0914/Offline_RL/commit/436dd6687689e7656572bb9123bd9d15ca0813cf)与 [dev a10ae29](https://github.com/yaoruofeng0914/Offline_RL/commit/a10ae297f702d38ae7cc985d485288327adf95d2) 一致。Hopper 随机动作、对抗动作、随机奖励、对抗奖励共 36 项短测通过，严格回读 360 份编号检查点，保留 520 条调试分数。未启动正式训练。
+- 2026-12-19 完成 TRAIN-011R 验收。[学校端回执 4cfcf80](https://github.com/yaoruofeng0914/Offline_RL/commit/4cfcf80875639ed43216470861c5c1d5cf6e9887)与 [dev 31292e8](https://github.com/yaoruofeng0914/Offline_RL/commit/31292e8eeb4dc8b57f2b5a2a83eb3d6966373806) 相符。RDT 两个文件已恢复至 TRAIN-010 版本，学校端 CPU 专项 8/8、完整回归 99/99。未启动正式训练。

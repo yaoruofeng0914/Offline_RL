@@ -745,3 +745,11 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - offline_rl，Python 3.8.20、PyTorch 2.4.1+cu124、NumPy 1.21.6，隐藏 GPU，合成数据。专项 8/8，完整 CPU 回归含专项 99/99，均退出 0、跳过 0。可选 Flow 和 CARLA 导入警告未影响测试。
 - Hopper 缩放 0.001 时 RDT 直接写回 0.007，再采样约 0.000007，RTG 按原路径重算。测试内缩放 1 的断言通过。边界仅注入第 50、51 轮各 3 步，频率 2，动作与奖励仅在第 51 轮步号 0、2 校正，观测不触发。现有 UDT 独立断言通过。
 - 仅确认合成测试下的原有行为，未验证真实数据或性能。未运行额外缩放实验、GPU 作业、正式训练或独立评估，未开展新版 UDT 设计。
+
+## 2026-12-19（UTC+8） · TRAIN-011R · VERIFIED · 研究端
+
+- 验收[学校端回执 4cfcf80](https://github.com/yaoruofeng0914/Offline_RL/commit/4cfcf80875639ed43216470861c5c1d5cf6e9887)。其唯一父提交为任务发布版本 `5fb65ecd1b2106310cd68c53058ec0f21946c7e5`，任务文件对象 `e6cef2b53b3970187bb37c3fb074a2f21925b1a8` 和协作约定均未变。学校端仅更新 PROJECT.md 和追加 LOG.md。[原任务与验收要求](https://github.com/yaoruofeng0914/Offline_RL/blob/5fb65ecd1b2106310cd68c53058ec0f21946c7e5/collab/TASKS.md)。
+- 研究端核实 a10ae29 → ec5e0af → 31292e8 为连续单父提交，分别涉及 6 和 4 个文件。[dev 31292e8](https://github.com/yaoruofeng0914/Offline_RL/commit/31292e8eeb4dc8b57f2b5a2a83eb3d6966373806) 的树 `53fb8e69ba67349f0f63fd707548d0060c91d6de` 和任务指定的四个对象一致。与[TRAIN-010 版本 a10ae29](https://github.com/yaoruofeng0914/Offline_RL/commit/a10ae297f702d38ae7cc985d485288327adf95d2)直接比对，`algos/RDT.py` 和 `utils/dt_functions.py` 的文件对象、内容均相同。净差异仅涉及现有 UDT 的两个文件、校正辅助模块和专项测试。main 保持原版。
+- 学校端报告独立开发区从 a10ae29 快进到目标，工作区和索引干净。offline_rl 环境隐藏 GPU，合成 CPU 专项 8/8、完整回归 99/99（含专项），均退出 0、跳过 0。Flow、CARLA 可选依赖警告未影响通过。研究端本次比对本地 49 个文件与远端对象，差异检查通过，独立复跑合成 CPU 专项 8/8，退出 0、跳过 0。
+- 复核原有奖励直接写回。Hopper 缩放 0.001，写回 0.007 后再采样约 0.000007，RTG 按原路径重算，缩放 1 的对照通过。边界测试仅注入第 50、51 轮，每轮 3 步，校正频率设为 2。动作、奖励仅在第 51 轮步号 0、2 触发，观测不触发。现有 UDT 独立断言通过。
+- 验收只确认基线一致性和合成测试覆盖范围。未验证真实数据上的训练表现。无 GPU 作业、正式训练或独立评估。旧 TRAIN-011 和缩放对照均已取消，新版 UDT 后续独立设计，未下发下一项。
