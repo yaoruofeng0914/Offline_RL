@@ -315,3 +315,11 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 合成输入的 486 组路径、Kitchen 顺序对照及缺失文件与环境关闭检查通过。临时 NumPy PT 独立读取测试在第一次加载时出现 UnpicklingError，torch.load 的 weights_only=True 模式拒绝了 _codecs.encode，未能验证两次读取相互独立。Flow 和 CARLA 导入警告与该错误无关。
 - 按任务停止条件，真实路径核对 0/162，实际 PT 读取 0/6，Kitchen HDF5 逐行核对 0/3，均未执行。未放宽加载限制。建议研究端先复核该版本的受限加载兼容性。
 - 复查 dev 的 HEAD 和树符合预期，索引与工作区干净。原工程 HEAD、索引和工作区状态均未变。未自行修改代码或依赖，未读取或改动旧污染缓存，未加载真实数据或模型，未启动训练或正式评估。
+
+## 2026-12-19（UTC+8） · DATA-002 第二版 · READY · 研究端
+
+- [第一版回执 7d34a7a](https://github.com/yaoruofeng0914/Offline_RL/commit/7d34a7adb2d5e2df344a3518ee229157f1bf979e)的唯一父提交为 [第一版任务 42199ff](https://github.com/yaoruofeng0914/Offline_RL/blob/42199ffb0bc789b67c8582b7aa21e93a91c92177/collab/TASKS.md)，任务对象 ID 为 `c41270172e9603382151003d1edd41ad8d1fb692`。仅进度和日志发生变化。学校端已同步 `f11247a`，14 个文件及目标树匹配。35 项中 34 项通过，临时 PT 的受限读取拒绝 `_codecs.encode`。第一版未验收，162 次路径核查和 9 份真实数据读取尚未执行。
+- 研究端用相同协议的临时 NumPy PT 复现。第一版兼容测试模拟了旧版允许列表接口，未覆盖旧版缺少内置字节编码函数的差异。[dev 提交 07cdc2d](https://github.com/yaoruofeng0914/Offline_RL/commit/07cdc2dab58e17458afc9197a15a54b0fb1a116d) 只修改[公共加载函数](https://github.com/yaoruofeng0914/Offline_RL/blob/07cdc2dab58e17458afc9197a15a54b0fb1a116d/utils/dataset_io.py)和[数据加载测试](https://github.com/yaoruofeng0914/Offline_RL/blob/07cdc2dab58e17458afc9197a15a54b0fb1a116d/tests/test_dataset_sources.py)，树为 `8580945ad5ccecdd65d1b0ddbf6332012a7e98fb`。读取比例 PT 时在原有临时列表内加入 `codecs.encode`，继续使用 `weights_only=True`，读取后恢复原列表。未改模型、缓存或训练逻辑。
+- 新回归用例在旧代码上复现同一错误，修复后数据加载 5/5。研究端 Python 3.12.16、PyTorch 2.6.0+cpu、NumPy 2.3.5，D4RL 和 W&B 仅作导入占位。Bash 语法、Python 3.8 语法解析及全部 36 项 CPU 测试均通过，无跳过。
+- 另在本地单独使用 PyTorch 2.4.1 的受限读取器源码与当前环境做兼容对照。改前拒绝相同函数，改后五个数组一致，第二次读取不受第一次修改影响，未列入允许列表的额外对象仍被拒绝。该对照未覆盖学校端完整环境或真实数据。
+- 已下发[第二版复测](TASKS.md)。学校端通过全部小测试后，再按原计划只读核对真实路径与干净输入。未启动训练、正式评估或缓存处理。收到用户通知后再验收。

@@ -1,35 +1,23 @@
 # 当前任务
 
-## DATA-002 · 统一九个算法的训练输入与干净参考
+## DATA-002 · 第二版 · 统一数据加载与 PT 兼容性复测
 
-**状态** `READY`。按 [AGENTS.md](AGENTS.md) 用连接器读取同一提交的四份协作文档，核对 [PROJECT.md](PROJECT.md) 和 [LOG.md](LOG.md)。记录读取提交与任务文件对象 ID，按任务编号和对象 ID 查重。已有同版回执或状态不符时停止。[DATA-001](https://github.com/yaoruofeng0914/Offline_RL/blob/1d68ac223e1564dcf59683cd708591f484d7d66e/collab/TASKS.md) 已验收。
+**状态** `READY`。按 [AGENTS.md](AGENTS.md) 用连接器读取同一提交的四份协作文档，核对 [PROJECT.md](PROJECT.md) 和 [LOG.md](LOG.md)。记录读取提交与任务文件对象 ID，按任务编号和对象 ID 查重。已有同版回执或状态不符时停止。本版接续[第一版回执 7d34a7a](https://github.com/yaoruofeng0914/Offline_RL/commit/7d34a7adb2d5e2df344a3518ee229157f1bf979e)。第一版在临时 NumPy PT 读取时受阻，尚未核查真实输入。第二版任务对象 ID 已更新，仅执行本版一次。
 
-仅同步 [dev 提交 f11247a](https://github.com/yaoruofeng0914/Offline_RL/commit/f11247a188ac5117409d184d02d5c46cae94d448)，运行 CPU 小测试，再只读核对九个环境的本地干净输入。改动见[公共加载函数](https://github.com/yaoruofeng0914/Offline_RL/blob/f11247a188ac5117409d184d02d5c46cae94d448/utils/dataset_io.py)和[数据加载测试](https://github.com/yaoruofeng0914/Offline_RL/blob/f11247a188ac5117409d184d02d5c46cae94d448/tests/test_dataset_sources.py)。不改代码或依赖，不训练、评估真实模型或运行后台任务。不调用真实污染流程，不读取、生成或清理污染缓存。不下载、复制或上传任何数据或权重。
+仅同步 [dev 提交 07cdc2d](https://github.com/yaoruofeng0914/Offline_RL/commit/07cdc2dab58e17458afc9197a15a54b0fb1a116d)，运行 CPU 小测试，再只读核对九个环境的本地干净输入。改动见[公共加载函数](https://github.com/yaoruofeng0914/Offline_RL/blob/07cdc2dab58e17458afc9197a15a54b0fb1a116d/utils/dataset_io.py)和[数据加载测试](https://github.com/yaoruofeng0914/Offline_RL/blob/07cdc2dab58e17458afc9197a15a54b0fb1a116d/tests/test_dataset_sources.py)。不改代码或依赖，不训练、评估真实模型或运行后台任务。不调用真实污染流程，不读取、生成或清理污染缓存。不下载、复制或上传任何数据或权重。
 
 ### 1. 同步独立开发工作区
 
 | 核对项 | 期望值 |
 | --- | --- |
 | 代码分支 | `yaoruofeng0914/Offline_RL` 的 `dev` |
-| 唯一父提交 | `5c3ff727e61e392b0d803857dae804a70d271596` |
-| 目标提交 | `f11247a188ac5117409d184d02d5c46cae94d448` |
-| 目标树 | `a330e3029b5632d1cf5bcb21ffc6de06f6b76155` |
-| `algos/BC.py` | `09890ca24a48819e92392369cfabe0a9d9488e51` |
-| `algos/CQL.py` | `73f66f332ceef600447f7ba06ff706e6dd421f2e` |
-| `algos/DT.py` | `486257f55b5c74adc88b1c8cf2f922b6f40aa0ac` |
-| `algos/DeFog.py` | `e8d6af3cfcb3a75e9f6f5ced6bd021d011967b3e` |
-| `algos/RBC.py` | `35425155175deb1e53a851707f816c9f66e31c5a` |
-| `algos/RDT.py` | `e76474417281ca9cf2ec0b5280cf4e45bd0b296a` |
-| `algos/RIQL.py` | `635de76db17094906e7e9b3874ec54819b3b087b` |
-| `algos/UDT.py` | `d09e6f3ca395f995a85692f8def06a2e26abd3a6` |
-| `algos/UWMSG.py` | `b928bd04613a70e9fbb429e2e5b224f2a7821826` |
-| `tests/test_dataset_sources.py` | `fecc1934a287d68505a968fed31cd7d8c10ef5f8` |
-| `utils/dataset_io.py` | `7fa35057ac49b6782a825d7575fcea14b173aa2a` |
-| `utils/dt_functions.py` | `e4a313a7346998656f307ecbe8d3a47d328c9c70` |
-| `utils/dt_functions_UDT.py` | `30b4b451634995c2f25849e3d5d2ffcfcf9cd347` |
-| `utils/functions.py` | `4a98046d2a396a6c29a9fd68a70a8011e0806002` |
+| 唯一父提交 | `f11247a188ac5117409d184d02d5c46cae94d448` |
+| 目标提交 | `07cdc2dab58e17458afc9197a15a54b0fb1a116d` |
+| 目标树 | `8580945ad5ccecdd65d1b0ddbf6332012a7e98fb` |
+| `tests/test_dataset_sources.py` | `11b4a95148cd05a560ef4adb327abdeec6a1a664` |
+| `utils/dataset_io.py` | `0f2ce7b8781eb09a9de8b057bec98508aefff93c` |
 
-先只读记录原工程 HEAD、索引和工作区状态，保留原工程全部改动。仅在学校端已有的 `Offline_RL-dev` 操作，确认远端、分支正确，工作区及索引干净。已在目标版则跳过快进。若在表中父提交且缺少目标对象，可运行 `GIT_TERMINAL_PROMPT=0 git fetch --no-tags --no-recurse-submodules origin refs/heads/dev`。如有网络限制，可按正常流程申请单次授权。核对父提交、树、14 个变动文件及对象 ID，执行 `git -c submodule.recurse=false merge --ff-only f11247a188ac5117409d184d02d5c46cae94d448`。如版本或改动范围不符，保留现场并报告。禁止重置、强推、复制旧工作区改动或向代码分支提交。
+先只读记录原工程 HEAD、索引和工作区状态，保留原工程全部改动。仅在学校端已有的 `Offline_RL-dev` 操作，确认远端、分支正确，工作区及索引干净。已在目标版则跳过快进。若在表中父提交且缺少目标对象，可运行 `GIT_TERMINAL_PROMPT=0 git fetch --no-tags --no-recurse-submodules origin refs/heads/dev`。如有网络限制，可按正常流程申请单次授权。核对父提交、树、2 个变动文件及对象 ID，执行 `git -c submodule.recurse=false merge --ff-only 07cdc2dab58e17458afc9197a15a54b0fb1a116d`。如版本或改动范围不符，保留现场并报告。禁止重置、强推、复制旧工作区改动或向代码分支提交。
 
 ### 2. CPU 小测试
 
@@ -43,8 +31,8 @@ bash -n train_UDT.sh
 )
 ```
 
-- 预期数据加载 4 项、十轮留存 7 项、固定轮次 8 项、六基线 7 项、评估开关 5 项、配置 4 项，共 35/35 通过，无跳过。核对退出码和实际测试数。若有失败或跳过，停止进入真实数据检查，报告原因，不自行放宽加载限制或修复。
-- 新测试在污染函数入口拦截，核对 9 个算法 × 9 个环境 × 2 种训练污染 × 3 个分量共 486 组训练、评估和干净参考路径。Kitchen 用两条顺序相反的模拟轨迹对照，检查奖励、受扰位置和干净参考。另测临时 NumPy PT 的独立读取、文件缺失和环境关闭。
+- 预期数据加载 5 项、十轮留存 7 项、固定轮次 8 项、六基线 7 项、评估开关 5 项、配置 4 项，共 36/36 通过，无跳过。核对退出码和实际测试数。若有失败或跳过，停止进入真实数据检查，报告原因，不自行放宽加载限制或修复。
+- 新测试在污染函数入口拦截，核对 9 个算法 × 9 个环境 × 2 种训练污染 × 3 个分量共 486 组训练、评估和干净参考路径。Kitchen 用两条顺序相反的模拟轨迹对照，检查奖励、受扰位置和干净参考。另测临时 NumPy PT 的独立读取、文件缺失和环境关闭。第二版新增 `test_protocol_2_numpy_bytes_with_legacy_defaults`，要求在缺少内置字节编码函数的条件下以 `weights_only=True` 一次读回五个字段，并在结束后恢复此前的允许列表。不得改用普通反序列化或在终端手动全局放宽设置。
 
 ### 3. 真实输入只读核对
 
@@ -103,4 +91,4 @@ PY
 
 ### 4. 回传后停止
 
-复查独立工作区版本、树、索引与工作区，并核对原工程状态不变。再次检查协作分支和任务文件对象 ID。只在 `codex-sync` 上通过连接器一次更新 [PROJECT.md](PROJECT.md) 并追加 [LOG.md](LOG.md)。记录 UTC 时间、DATA-002、读取提交、任务对象 ID、同步方式、实际起止版本、目标树及文件核对结论、环境版本、各组通过与跳过数、路径及读取检查汇总、工作区状态和未验证项。全部通过记 `REPORTED`，遇阻记 `BLOCKED`。只传脱敏摘要，省略绝对路径、机器信息、逐行输出、样本与数据指纹。回读验证后停止。
+复查独立工作区版本、树、索引与工作区，并核对原工程状态不变。再次检查协作分支和任务文件对象 ID。只在 `codex-sync` 上通过连接器一次更新 [PROJECT.md](PROJECT.md) 并追加 [LOG.md](LOG.md)。记录 UTC 时间、DATA-002 第二版、读取提交、任务对象 ID、同步方式、实际起止版本、目标树及文件核对结论、环境版本、各组通过与跳过数、路径及读取检查汇总、工作区状态和未验证项。全部通过记 `REPORTED`，遇阻记 `BLOCKED`。只传脱敏摘要，省略绝对路径、机器信息、逐行输出、样本与数据指纹。回读验证后停止。

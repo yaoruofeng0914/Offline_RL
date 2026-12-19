@@ -14,10 +14,10 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | DATA-002 已提交，研究端 CPU 小测试和回归测试均通过。学校端已同步，CPU 复测 34/35 通过，临时 PT 读取受阻 |
-| 最近任务 | [DATA-002 · 统一九个算法的训练输入与干净参考](TASKS.md) |
-| 当前状态 | `BLOCKED` |
-| 最近完成 | [dev 提交 f11247a](https://github.com/yaoruofeng0914/Offline_RL/commit/f11247a188ac5117409d184d02d5c46cae94d448) 的九个算法、独立评估和干净参考共用[公共加载函数](https://github.com/yaoruofeng0914/Offline_RL/blob/f11247a188ac5117409d184d02d5c46cae94d448/utils/dataset_io.py)。MuJoCo 与 Adroit 分别读取 10% 与 1% 的比例 PT，Kitchen 读取原始 HDF5，按原轨迹顺序进入污染步骤 |
+| 当前阶段 | DATA-002 第二版已修复临时 NumPy PT 在旧版受限读取器中的兼容问题，待学校端复测。第一版 34/35，尚未验收 |
+| 最近任务 | [DATA-002 · 第二版 · 统一数据加载与 PT 兼容性复测](TASKS.md) |
+| 当前状态 | `READY` |
+| 最近完成 | [dev 提交 07cdc2d](https://github.com/yaoruofeng0914/Offline_RL/commit/07cdc2dab58e17458afc9197a15a54b0fb1a116d) 修改[公共加载函数](https://github.com/yaoruofeng0914/Offline_RL/blob/07cdc2dab58e17458afc9197a15a54b0fb1a116d/utils/dataset_io.py)和[数据加载测试](https://github.com/yaoruofeng0914/Offline_RL/blob/07cdc2dab58e17458afc9197a15a54b0fb1a116d/tests/test_dataset_sources.py)，保留 `weights_only=True`。九个算法的训练、独立评估和干净参考继续共用加载规则。MuJoCo 与 Adroit 分别读取 10% 与 1% 的 PT，Kitchen 读取原始 HDF5 |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端在 EVAL-001 中获准后通过终端 Git 抓取 dev 并快进独立工作区。协作文档通过 GitHub 连接器同步 |
 | 代码基线 | 固定使用 GitHub 原版 `a946e0029de2aa1ec1947f760b8ab2a78afad974`。main 保留原版，dev 用于逐项开发，codex-sync 只同步协作记录 |
@@ -25,9 +25,9 @@
 | 本地存储 | 候选检查点 43,371 个，约 167.02 GB。所统计文件按长度合计约 173.4 GB，未去重。磁盘可用约 545 GB |
 | 实验资源 | 指定一台 Ubuntu 主机，一张 RTX 3090（24 GiB）。`offline_rl` 环境为 Python 3.8.20、PyTorch 2.4.1+cu124。原生 SSH 与获批的 Codex 命令均通过基础 CUDA 运算检查 |
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
-| 验证范围 | 研究端 35/35 项 CPU 测试通过。[数据加载测试](https://github.com/yaoruofeng0914/Offline_RL/blob/f11247a188ac5117409d184d02d5c46cae94d448/tests/test_dataset_sources.py)覆盖 486 组配置、模拟轨迹顺序与污染位置、临时 PT 读写及文件缺失。学校端 PyTorch 2.4.1 在受限加载时拒绝 `_codecs.encode`。按停止条件未进入真实路径与数据读取核查 |
+| 验证范围 | 研究端 CPU 回归测试 36/36 通过，并在本地用 PyTorch 2.4.1 的受限读取器源码重现并核对修复。[第一版回执 7d34a7a](https://github.com/yaoruofeng0914/Offline_RL/commit/7d34a7adb2d5e2df344a3518ee229157f1bf979e)记录了学校端首次测试结果，真实数据检查尚未执行。待学校端原环境核对 162 条路径、6 份 PT 及 3 份 Kitchen HDF5 |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 研究端先核对 PyTorch 2.4.1 下的临时 NumPy PT 加载兼容性，待合成测试全部通过后再核查真实输入。建议随后单独处理旧缓存隔离及污染种子、来源和顺序校验。重训前还需核查训练配置、检查点保存、磁盘预算、DT 训练期普通攻击器传递和 CQL 非正交初始化 |
+| 下一步 | 学校端按第二版任务复测并回传。通过验收后再处理旧缓存隔离及污染种子、来源和顺序校验。重训前还需核查训练配置、检查点保存、磁盘预算、DT 训练期普通攻击器传递和 CQL 非正交初始化 |
 | 当前边界 | 只统一污染前的输入。既有 54 份缓存的数值适用性未证实，尤其是 Kitchen 的 18 份。不得据本次测试直接开始重训。十个检查点的分数均保留，最终计分方式待定 |
 
 ## 协作方式
