@@ -859,3 +859,13 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 用户确认[五组种子与 PBC 环境种子区间](PROJECT.md)。组索引 i 从 0 到 4，训练种子 i，训练污染种子 1000+i，独立评估与 PBC 攻击基准种子 2000+i。测试回合 j 从 0 到 9。PBC 扰动按照攻击基准种子和回合编号派生，时序和偏差分开采样。环境初始化种子为 10000+100×i+j，同组相同条件按回合在各算法和检查点间配对。
 - 合成检查中，旧环境种子公式产生 14 个不同值，新方案产生 50 个。草稿生成 50 条不同的 PBC 序列，同组同回合的短序列与长序列前缀一致。仅记录设计，后续开发 PBC 时再修改初始化、日志与汇总校验。本次未改代码或开展独立评估。
 - 用户已授权按[原 BENCH-001 任务](https://github.com/yaoruofeng0914/Offline_RL/blob/2c75a63ae8c2609265f923a19ea4b4ebc0a1ef19/collab/TASKS.md)启动 DT 的 Hopper 随机观测污染正式训练，限 (0,1000)、(1,1001)、(2,1002)。保留原任务文件对象 `57212613fc433d57e196d6d75e566c840ef735f3` 以便查重。未授权其他组合。研究端核对 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) 的 29 份相关文件，脚本语法和三组实际参数解析均通过。只读预览退出 0，摘要前 16 位为 `16eb9a668cf282fa`，预计 30 个编号检查点、60 条训练期分数。未传独立评估种子。学校端尚未回传启动信息，状态保持 `READY`。GitHub 按需同步，不自动触发训练。
+
+## 2026-12-19（UTC+8） · CLEAN-001 · 研究端 CPU 验证，待学校端复核
+
+- 用户同意将 Clean 作为第七种训练条件。[CLEAN-001 f011d4c](https://github.com/yaoruofeng0914/Offline_RL/commit/f011d4c73821239789696774d294171e680967ce) 从 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) 单独建立 `clean-001`。变更限于 `clean_baseline.py`、`train_benchmark.py`、`utils/fixed_eval.py`、`tests/test_clean_baseline.py`、`docs/benchmark_training.md`。通过 GitHub 连接器逐文件回读核对，未修改算法文件、main 或 dev。
+- 旧启动器拒绝 clean。八算法、九环境直接使用原生无污染配置时，记录参数缺少所需字段。只把污染率置零仍可能选中分量相关超参数。新入口在解析算法预设前关闭三个分量，训练模式和分量为 none，污染率为零，跳过训练攻击及缓存。保留 RBC、RIQL、UWMSG 等算法原有默认值和 RDT 原逻辑。污染种子只标识配对，训练种子在同一 Clean 清单中不得重复。
+- 研究端使用 Python 3.12.16、PyTorch 2.6.0 CPU、合成数据与模拟环境。专项 5/5（8.176 秒），含专项的完整回归 111/111（150.843 秒），Python 3.8 语法检查通过。八算法 × 九环境配置检查通过。八算法各用四条合成记录、缩小的网络和每轮一步更新训练十轮，未调用数据污染、未读攻击权重或创建污染缓存，输入未变。共核对 80 份编号检查点和 110 条训练期 Clean 分数。
+- 对上述模型禁用重训，用模拟环境和测试用攻击策略分别验证 obs、act、rew 评估路径。24 次调用共生成 1,320 条测试分数，四种现有测试条件均覆盖，检查点摘要与训练记录一致。配对种子不符及污染元数据异常均被拒绝。以上结果只验证流程。未在学校端测试真实数据、GPU、训练耗时或 PBC。
+- 旧版与新版的 BENCH-001 清单、原默认清单和八基线五组污染清单均逐项一致。首批仍为 3 项、30 个编号检查点、60 条训练期分数，清单摘要前 16 位为 `16eb9a668cf282fa`。预览七种训练条件时显式选择 `--modes clean random adversarial`，只补 Clean 时仅选 `--modes clean`，详见[使用说明](https://github.com/yaoruofeng0914/Offline_RL/blob/f011d4c73821239789696774d294171e680967ce/docs/benchmark_training.md)。单组 504 项，前三组 1,512 项，五组 2,520 项。五组包含原污染训练 2,160 项和 Clean 360 项，保留全部 25,200 个编号检查点及 34,650 条训练期分数，选分规则待定。
+- 按 TRAIN-013 的八个模型大小上限、每算法每组 63 项、每项 10+3 份估算，模型约 37.98 GiB/组，按 38 GiB 计。参数、日志和分数另计 4 GiB/组，沿用每个不同污染种子 0.25 GiB 缓存和一次性 4 GiB 临时空间。五组预算 215.25 GiB。按历史可用空间计算余量 288.55 GiB，个人配额和实际剩余量待复核。
+- [BENCH-001](TASKS.md) 保持原任务文件对象 `57212613fc433d57e196d6d75e566c840ef735f3`。本次只更新[项目进展](PROJECT.md)和本日志，未下发 Clean 执行任务，未触发学校端同步、正式训练或批量评估。
