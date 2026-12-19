@@ -16,10 +16,10 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | TRAIN-012 八环境单卡短测完成，待研究端验收。Hopper 及 RDT 基线核对已验收 |
+| 当前阶段 | TRAIN-012 已验收。至此九个环境均完成过真实数据短测，Hopper 之外八个环境各覆盖两种代表性算法。暂无待执行任务 |
 | 最近任务 | [TRAIN-012 · 其余八个环境的代表性单卡短测](TASKS.md) |
-| 当前状态 | `REPORTED` |
-| 最近完成 | [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) 新增八环境短测和测试文件，复用 Hopper 诊断步骤。每个环境一对算法，共覆盖八个 baseline。算法源码、正式训练入口和已有 RDT 基线不变 |
+| 当前状态 | `VERIFIED` |
+| 最近完成 | [学校端回执 5856111](https://github.com/yaoruofeng0914/Offline_RL/commit/58561115f98cedc9db1b9ee02f4187a9e86b65ac)对应 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c)。单张 RTX 3090 完成八环境 16/16 项随机观测污染短测。八份输入未变，算法源码、正式训练入口和 RDT 基线未改动 |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端在 EVAL-001 中获准后通过终端 Git 抓取 dev 并快进独立工作区。协作文档通过 GitHub 连接器同步 |
 | 代码基线 | 固定使用 GitHub 原版 `a946e0029de2aa1ec1947f760b8ab2a78afad974`。main 保留原版，dev 用于逐项开发，codex-sync 只同步协作记录 |
@@ -27,10 +27,10 @@
 | 本地存储 | 学校端报告可用约 507.27 GiB。按每对训练与污染种子 486 次训练、4,860 份编号检查点估算，1、3、5 对种子约需 43.25、121.25–121.75、199.25–200.25 GiB。历史文件估算仅供规划，开跑前复核配额、实际单次产物与余量 |
 | 实验资源 | 指定一台 Ubuntu 主机，一张 RTX 3090（24 GiB）。`offline_rl` 环境为 Python 3.8.20、PyTorch 2.4.1+cu124。原生 SSH 与获批的 Codex 命令均通过基础 CUDA 运算检查 |
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
-| 验证范围 | 研究端合成 CPU 专项 7/7、完整回归 106/106。16 项短测共 160 次更新、160 份编号检查点和 240 条分数，8 个缓存各命中两次。学校端 CPU 专项 7/7、完整回归 106/106，真实数据 RTX 3090 短测 16/16 通过，输入未变 |
+| 验证范围 | 学校端 CPU 专项 7/7、完整回归 106/106。研究端验收时独立复跑专项 7/7。GPU 短测共 160 次更新、160 份编号检查点、240 条分数，8 份缓存各命中两次。详见[反馈日志](LOG.md) |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 研究端核对 [TRAIN-012 回执](LOG.md)。学校端已停止 |
-| 当前边界 | 仅限随机观测污染和固定调试种子。每环境两种算法，每项 10 次更新。Hopper 和 UDT 不参加本次短测。正式训练、独立评估、选分与新版 UDT 设计均未启动 |
+| 下一步 | 计划进行 TRAIN-013 正式训练前检查与版本冻结，待用户确认后安排。尚未下发任务，学校端已停止 |
+| 当前边界 | TRAIN-012 仅使用随机观测污染和调试种子，每项 10 次更新，未覆盖 Hopper、UDT 或对抗污染。短测不用于判断算法性能或长期稳定性。未启动正式训练或独立评估，正式种子组合与最终选分方式待定 |
 
 ## 协作方式
 
@@ -70,3 +70,4 @@
 - 2026-12-19 完成 TRAIN-009 验收。[学校端回执 b262cd6](https://github.com/yaoruofeng0914/Offline_RL/commit/b262cd6f9cf2bc7f6f8231de51a3db1b93fad8d2)与 [dev ec9b965](https://github.com/yaoruofeng0914/Offline_RL/commit/ec9b965bc227e6797d91542c977accd315d893b8) 一致。Hopper 对抗观测扰动生成一次，九个算法复用同一缓存，严格回读 90 份编号检查点，保留 130 条调试分数。未启动正式训练。
 - 2026-12-19 完成 TRAIN-010 验收。[学校端回执 436dd66](https://github.com/yaoruofeng0914/Offline_RL/commit/436dd6687689e7656572bb9123bd9d15ca0813cf)与 [dev a10ae29](https://github.com/yaoruofeng0914/Offline_RL/commit/a10ae297f702d38ae7cc985d485288327adf95d2) 一致。Hopper 随机动作、对抗动作、随机奖励、对抗奖励共 36 项短测通过，严格回读 360 份编号检查点，保留 520 条调试分数。未启动正式训练。
 - 2026-12-19 完成 TRAIN-011R 验收。[学校端回执 4cfcf80](https://github.com/yaoruofeng0914/Offline_RL/commit/4cfcf80875639ed43216470861c5c1d5cf6e9887)与 [dev 31292e8](https://github.com/yaoruofeng0914/Offline_RL/commit/31292e8eeb4dc8b57f2b5a2a83eb3d6966373806) 相符。RDT 两个文件已恢复至 TRAIN-010 版本，学校端 CPU 专项 8/8、完整回归 99/99。未启动正式训练。
+- 2026-12-19 完成 TRAIN-012 验收。[学校端回执 5856111](https://github.com/yaoruofeng0914/Offline_RL/commit/58561115f98cedc9db1b9ee02f4187a9e86b65ac)与 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) 相符。八环境 16 项真实数据短测通过，严格回读 160 份编号检查点，保留 240 条调试分数。未启动正式训练。
