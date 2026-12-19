@@ -918,3 +918,13 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 
 - 待用户在学校端触发[单卡验证](https://github.com/yaoruofeng0914/Offline_RL/tree/codex-sync/collab)，代码固定为 [train-014 cfa3ac7](https://github.com/yaoruofeng0914/Offline_RL/commit/cfa3ac7cf9ba7b4535800d5a226ef50e73638781)，含 CLEAN-001。原 BENCH-001 的[已验收记录](https://github.com/yaoruofeng0914/Offline_RL/blob/c4423d0bf0b2549bb0bbbf7538f31d399da2e18a/collab/TASKS.md)保持有效。
 - 研究端复核了预览、16 项配置解析和短日程预检。Hopper 10% 子集配置，8 个 Clean 与 8 个 Random-Obs，诊断种子对 (2, 13)。新入口预期保存 160 份模型且训练期分数为 0。旧 GPU 短测开启训练评估，本次不使用其入口。尚未执行学校端 CPU 复核或 GPU 测试，未启动正式训练或 PBC。
+
+## 2026-12-20 01:42（UTC+8） · TRAIN-014-VERIFY · REPORTED · 学校端
+
+- 协作提交 `9024894cc66b3f262102a2e05ed317547ce0749b`，TASKS.md 对象 `0b60d32c784157e7e658ed82a1032a2581fba477`。查重无旧回执、批次或在途作业，GPU 前复核任务未变。独立临时工作区检出 train-014 提交 `cfa3ac7cf9ba7b4535800d5a226ef50e73638781`，树 `a7bbbf768aba4929c047db14d9f07545c884f4f1`。源码及索引干净，dev、main 未变，未合并。原工程和 BENCH-001 产物保留。
+- offline_rl，Python 3.8.20、PyTorch 2.4.1+cu124，单张 RTX 3090，CUDA 可用，开始前空闲 24,043 MiB，无冲突计算任务，磁盘可用约 504 GiB。Hopper medium-replay v2 既有 10% 子集仅链接文件，前后摘要相同。缓存和输出均在本次隔离目录。
+- CPU 训练完整性 12/12、Clean 5/5、启动器 6/6，分别耗时 8.149、2.995、3.568 秒，跳过 0。完整日程只做预览，16 个唯一作业，Clean 和 Random-Obs 各 8 个，预计 160 份编号模型、0 条分数。测试及预览退出 0，未执行完整日程。
+- 单卡短测退出 0，串行耗时 56.33 秒。DT 两项先通过，再依次运行 RDT、DeFog、BC、RBC、CQL、RIQL、UWMSG，各算法各条件独立进程。Clean 8/8、Random-Obs 8/8。调试种子 (2,13)，禁用 W&B。Clean 无污染、无缓存调用记录。Random-Obs 概率 0.3，观测幅度 1，动作和奖励均为 0。创建 1 次、命中 7 次，八算法缓存键、行数及缓存文件摘要一致。
+- 每项 10 轮各 1 次更新，轮次和累计更新均为 1 至 10，合计 160 次。记录损失及受检梯度有限，含 CUDA 模型梯度的优化器调用共 280 次。各进程 PyTorch 已分配显存峰值最大约 260.25 MiB。额外汇总时按日志末行提取未覆盖全部统计，改按完成标记读取，16 条齐全，未重跑。
+- 全部通过 preflight 和 check_output。每项 10 份编号模型，索引轮次、文件名和 SHA-256 逐一匹配，160 份全部严格回读且策略参数有限，16 份日志均确认验证成功。仅保存检查点，训练期评估和环境步进钩子均未触发，0 条训练分数，无评分文件或按分数挑选的模型。
+- 仅验证 Hopper 两种条件的限步诊断，未验证完整日程、其他环境或性能。未启动正式训练、并行测速、独立评分、PBC 或后台任务。正式进度仍为 1/2,520。产物及脚本留在本机，等待研究端验收。
