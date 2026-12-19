@@ -14,9 +14,9 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | DATA-003 研究端已完成缓存隔离和污染种子控制，CPU 回归测试通过。学校端独立工作区 CPU 复测 45/45 通过，无跳过 |
+| 当前阶段 | DATA-003 污染种子与缓存一致性已验收。研究端和学校端 CPU 测试均为 45/45 通过。当前无待执行任务 |
 | 最近任务 | [DATA-003 · 污染种子与缓存一致性](TASKS.md) |
-| 当前状态 | `REPORTED` |
+| 当前状态 | `VERIFIED` |
 | 最近完成 | [dev 提交 5124abe](https://github.com/yaoruofeng0914/Offline_RL/commit/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad) 将新缓存放在 `log_attack_data/v2/`。同环境、同数据、同污染条件下九个算法复用相同受扰位置和数值。污染种子默认保持 0，独立于训练和评估种子。详见[种子与缓存说明](https://github.com/yaoruofeng0914/Offline_RL/blob/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad/docs/fixed_eval.md) |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端在 EVAL-001 中获准后通过终端 Git 抓取 dev 并快进独立工作区。协作文档通过 GitHub 连接器同步 |
@@ -25,10 +25,10 @@
 | 本地存储 | 候选检查点 43,371 个，约 167.02 GB。所统计文件按长度合计约 173.4 GB，未去重。磁盘可用约 545 GB |
 | 实验资源 | 指定一台 Ubuntu 主机，一张 RTX 3090（24 GiB）。`offline_rl` 环境为 Python 3.8.20、PyTorch 2.4.1+cu124。原生 SSH 与获批的 Codex 命令均通过基础 CUDA 运算检查 |
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
-| 验证范围 | DATA-002 已在学校端通过九个环境的干净输入核查。DATA-003 研究端 45/45 项 CPU 测试通过，[缓存测试](https://github.com/yaoruofeng0914/Offline_RL/blob/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad/tests/test_corruption_cache.py)涵盖两个污染种子的 972 组合成配置。另用默认对抗优化步数对照修改前强制生成的 12 组结果，索引与数组一致。学校端 972 组合成配置中创建 108 份临时缓存、命中 864 次，同条件跨算法污染位置和数值一致，种子独立性与缓存隔离检查通过 |
+| 验证范围 | DATA-002 已核对九个环境的干净输入。DATA-003 学校端复测 972 组合成配置，生成 108 份临时缓存，命中 864 次。固定污染种子，更换算法、训练种子或评估种子后污染位置和数值一致。污染种子从 0 换为 1 时，54/54 个条件的位置均按预期改变。研究端另用默认对抗优化步数对照修改前的 12 组合成结果，索引和数组均一致 |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 研究端核对 DATA-003 回执。重训前还需核查训练配置、保存与磁盘预算、DT 训练期普通攻击器传递和 CQL 非正交初始化 |
-| 当前边界 | 本次不生成真实污染数据，不读取或改动 54 份历史污染缓存，不启动正式训练或评估。测试中的种子仅用于调试，正式训练种子与污染种子的组合待定。保留全部十个检查点的分数，主表计分方式待定 |
+| 下一步 | 建议先做训练前只读核查，确认九个算法的实际训练配置、种子传递、十个检查点的保存路径和磁盘预算，重点检查 DT 训练期普通攻击器传递与 CQL 非正交初始化。尚未下发 |
+| 当前边界 | DATA-003 只测合成数据与临时模型，未验证真实数据、已有 IQL 权重或 GPU 上的污染结果。未读写 54 份历史污染缓存，未启动正式训练或评估。正式种子组合与主表计分方式待定，保留十个检查点的所有分数 |
 
 ## 协作方式
 
@@ -56,3 +56,4 @@
 - 2026-12-19 已核对 EVAL-002 第二版[实验端回执 eb0e641](https://github.com/yaoruofeng0914/Offline_RL/commit/eb0e64168cb5a1faae3d93e836a1063f12efec15)。学校端与 [dev 提交 5c3ff72](https://github.com/yaoruofeng0914/Offline_RL/commit/5c3ff727e61e392b0d803857dae804a70d271596) 一致，31/31 项测试通过，520 行合成记录完整，任务已验收。主表计分规则留待后续决定。
 - 2026-12-19 完成 DATA-001 只读核查验收。[学校端回执 813393d](https://github.com/yaoruofeng0914/Offline_RL/commit/813393db62bfd5f566ac40890b1fa9364d57ab1a) 确认四个算法训练路径缺失及三项 Kitchen 的样本顺序差异，旧缓存适用性仍待验证。
 - 2026-12-19 完成 DATA-002 第二版验收。[学校端回执 621414f](https://github.com/yaoruofeng0914/Offline_RL/commit/621414f2f34727fb26b40a922399f32ce2359a05)与 [dev 07cdc2d](https://github.com/yaoruofeng0914/Offline_RL/commit/07cdc2dab58e17458afc9197a15a54b0fb1a116d) 一致。学校端 36 项测试、162 次路径核对和九个环境的干净数据读取全部通过。
+- 2026-12-19 完成 DATA-003 验收。[学校端回执 3aba5e2](https://github.com/yaoruofeng0914/Offline_RL/commit/3aba5e26d069528170677b56a1bb45596246d775)与 [dev 5124abe](https://github.com/yaoruofeng0914/Offline_RL/commit/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad) 一致。45 项 CPU 测试全部通过，972 组合成配置验证了污染种子控制和跨算法缓存复用。
