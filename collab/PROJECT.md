@@ -12,6 +12,15 @@
 
 2026-12-19 更新。RDT 基线沿用 TRAIN-010 的算法实现，保留原奖励和 RTG 缩放、预测直接写回及原异常值校正逻辑。保留统一数据、种子、评估和检查点管理，不引入 RDT 缩放开关或对照实验。新版 UDT 后续独立设计，计划不继承 RDT 专有模块。
 
+### 每个检查点的分数都保留（2026-12-20 确认）
+
+每次训练的 10 份编号检查点与分数一起保存在学校端。汇总表按运行批次、算法、环境、训练条件、训练种子、污染种子、检查点轮次、评估条件、评估种子和目标回报分别保留记录，使用 `sha256` 对应模型文件。无目标回报或未单独设置评估种子时，相应字段留空。后续选分另行生成结果，保留原始明细。
+
+- 训练期从运行目录的 `training_scores.csv` 读取每个编号和目标回报的原始与受扰回报、归一化分数的均值和标准差。`training_scores.jsonl` 同时保存逐回合明细，两个文件记录相同批次，统计时只计一份。DT 的 `final_score.txt` 和 `best_score.txt` 仅作摘要，不能用于代替完整记录。
+- [BENCH-001](TASKS.md) 每 10 轮保存一次，覆盖第 10 至 100 轮。目标回报 3600 和 1800 分开保留，合计 20 条训练期分数，每条 10 回合，共 200 条回合明细。训练期使用 NSAOP，记录为 `drift`。其中 `raw` 指该次轨迹的原始环境回报，不能当作另跑一次的 Clean 测试结果。
+- 后续独立评估也保留每个检查点的全部分数。现有全检查点评估入口将结果分别写入 `checkpoint_scores/run_*/scores.csv` 和 `scores.jsonl`。PBC 开发时沿用逐编号保存规则，并与训练期记录区分。未确定最终选分规则。
+- [分数写入](https://github.com/yaoruofeng0914/Offline_RL/blob/7c381049f803d6ba1edf22cd56fd1da35398967c/utils/score_history.py) · [训练完整性检查](https://github.com/yaoruofeng0914/Offline_RL/blob/7c381049f803d6ba1edf22cd56fd1da35398967c/utils/training_integrity.py) · [独立评估](https://github.com/yaoruofeng0914/Offline_RL/blob/7c381049f803d6ba1edf22cd56fd1da35398967c/utils/fixed_eval.py)
+
 ## 正式 benchmark 种子方案
 
 2026-12-19 用户确认五组固定配对，先跑前三组，再补后两组。后两组已列入计划，不根据前三组的分数增减。各算法和环境沿用下表，训练与污染种子逐行配对，不做笛卡尔积。
