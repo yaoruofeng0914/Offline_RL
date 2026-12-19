@@ -383,7 +383,7 @@ def train(config: TrainConfig, logger: Logger):
     ]
 
     # data & dataloader setup
-    dataset = dt_func.SequenceDataset(config, logger)
+    dataset = dt_func.SequenceDataset(config, logger, env=env)
 
     # 模型 observation normalization
     config.norm_state_mean = dataset.state_mean
@@ -581,7 +581,7 @@ def test(config: TrainConfig, logger: Logger):
     ]
 
     # data & dataloader setup
-    dataset = dt_func.SequenceDataset(config, logger)
+    dataset = dt_func.SequenceDataset(config, logger, env=env)
 
     # 模型 observation normalization
     config.norm_state_mean = dataset.state_mean

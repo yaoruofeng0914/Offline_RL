@@ -229,19 +229,9 @@ def discounted_cumsum(x: np.ndarray, gamma: float) -> np.ndarray:
 
 
 def load_d4rl_trajectories(
-        config: TrainConfig, env_name: str, gamma: float = 1.0, logger: Logger = None
+        config: TrainConfig, env_name: str, gamma: float = 1.0, logger: Logger = None, *, env=None
 ) -> Tuple[List[DefaultDict[str, np.ndarray]], Dict[str, Any]]:
-    if config.sample_ratio < 1.0:
-        dataset_path = os.path.join(config.dataset_path, "datasets", f"{env_name}_ratio_{config.sample_ratio}.pt")
-        dataset = torch.load(dataset_path)
-    else:
-        h5path = (
-            config.dataset_path
-            if config.dataset_path is None
-            else os.path.join(config.dataset_path,"original",f"{env_name}.hdf5")
-        )
-        dataset = gym.make(env_name).get_dataset(h5path=h5path)
-
+    dataset = func.load_clean_dataset(config, env=env, env_name=env_name)
     attack_mask = np.ones_like(dataset["rewards"]) * -1
     if config.corruption_mode != "none":
         dataset, attack_indexs = attack_dataset(config, dataset, logger)
@@ -286,8 +276,10 @@ def load_d4rl_trajectories(
 
 class SequenceBuffer():
     # def __init__(self, config, dataset, context_len, gamma, sample_type='traj_length', seed=0) -> None:
-    def __init__(self, config: TrainConfig, logger: Logger = None):
-        dataset, info = load_d4rl_trajectories(config, config.env, gamma=1.0, logger=logger)
+    def __init__(self, config: TrainConfig, logger: Logger = None, *, env=None):
+        dataset, info = load_d4rl_trajectories(
+            config, config.env, gamma=1.0, logger=logger, env=env
+        )
         self.num_trajs = len(dataset)
 
         self.state_dim = dataset[0]['observations'].shape[1]
@@ -740,7 +732,7 @@ def train(config: TrainConfig, logger: Logger):
     ]
 
     # data & dataloader setup
-    dataset = SequenceBuffer(config, logger)
+    dataset = SequenceBuffer(config, logger, env=env)
     # Drift-Attack 使用 clean physical statistics
     clean_state_std, clean_act_std, clean_rew_std, rew_min = func.get_state_std(config)
 
@@ -946,7 +938,7 @@ def test(config: TrainConfig, logger: Logger):
     ]
 
     # data & dataloader setup
-    dataset = SequenceBuffer(config, logger)
+    dataset = SequenceBuffer(config, logger, env=env)
     # Drift-Attack 使用 clean physical statistics
     clean_state_std, clean_act_std, clean_rew_std, rew_min = func.get_state_std(config)
 

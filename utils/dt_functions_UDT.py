@@ -3,6 +3,7 @@ import os, sys
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 from utils import score_history
+from utils.dataset_io import load_clean_dataset
 from typing import Any, DefaultDict, Dict, List, Optional, Tuple
 import gym
 import numpy as np
@@ -40,10 +41,9 @@ def discounted_cumsum(x: np.ndarray, gamma: float) -> np.ndarray:
 
 
 def load_d4rl_trajectories(
-        config, env_name: str, gamma: float = 1.0, logger: Logger = None
+        config, env_name: str, gamma: float = 1.0, logger: Logger = None, *, env=None
 ) -> Tuple[List[DefaultDict[str, np.ndarray]], Dict[str, Any]]:
-    dataset_path = os.path.join(config.dataset_path, "datasets", f"{env_name}_ratio_{config.sample_ratio}.pt")
-    dataset = torch.load(dataset_path)
+    dataset = load_clean_dataset(config, env=env, env_name=env_name)
     attack_mask = np.ones_like(dataset["rewards"]) * -1
     if config.corruption_mode != "none":  # New
         dataset, attack_indexs = attack_dataset(config, dataset, logger)
@@ -86,8 +86,10 @@ def load_d4rl_trajectories(
 
 
 class SequenceDataset:
-    def __init__(self, config, logger: Logger = None):
-        self.dataset, info = load_d4rl_trajectories(config, config.env, gamma=1.0, logger=logger)
+    def __init__(self, config, logger: Logger = None, *, env=None):
+        self.dataset, info = load_d4rl_trajectories(
+            config, config.env, gamma=1.0, logger=logger, env=env
+        )
         self.seq_len = config.seq_len
         self.max_ep_len = config.episode_len
         self.reward_scale = config.reward_scale

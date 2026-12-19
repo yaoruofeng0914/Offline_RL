@@ -4,6 +4,7 @@ from tqdm import trange
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 from utils import score_history
+from utils.dataset_io import load_clean_dataset
 from typing import Any, Dict, Union, Tuple, Optional
 import gym
 import uuid
@@ -335,20 +336,6 @@ def wandb_init(config) -> None:
         save_code=True,
     )
     # wandb.run.save()
-
-
-def load_clean_dataset(config):
-    if config.sample_ratio < 1.0:
-        dataset_path = os.path.join(config.dataset_path, "datasets", f"{config.env}_ratio_{config.sample_ratio}.pt")
-        dataset = torch.load(dataset_path)
-    else:
-        h5path = (
-            config.dataset_path
-            if config.dataset_path is None
-            else os.path.join(config.dataset_path, "original", f"{config.env}.hdf5")
-        )
-        dataset = gym.make(config.env).get_dataset(h5path=h5path)
-    return dataset
 
 
 def get_state_std(config):

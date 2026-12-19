@@ -800,16 +800,7 @@ def train(config: TrainConfig, logger: Logger):
     action_dim = env.action_space.shape[0]
     max_action = float(env.action_space.high[0])
 
-    if config.sample_ratio < 1.0:
-        dataset_path = os.path.join(config.dataset_path, "original", f"{config.env}_ratio_{config.sample_ratio}.pt")
-        dataset = torch.load(dataset_path)
-    else:
-        h5path = (
-            config.dataset_path
-            if config.dataset_path is None
-            else os.path.expanduser(f"{config.dataset_path}/{config.env}.hdf5")
-        )
-        dataset = env.get_dataset(h5path=h5path)
+    dataset = func.load_clean_dataset(config, env=env)
 
     ##### corrupt
     attack_indexes = np.zeros(dataset["rewards"].shape)
@@ -1012,12 +1003,7 @@ def test(config: TrainConfig, logger: Logger):
     action_dim = env.action_space.shape[0]
     max_action = float(env.action_space.high[0])
 
-    if config.sample_ratio < 1.0:
-        dataset_path = os.path.join(config.dataset_path, "datasets", f"{config.env}_ratio_{config.sample_ratio}.pt")
-        dataset = torch.load(dataset_path)
-    else:
-        h5path = os.path.join(config.dataset_path, "original", f"{config.env}.hdf5")
-        dataset = env.get_dataset(h5path=h5path)
+    dataset = func.load_clean_dataset(config, env=env)
 
     ##### corrupt
     attack_indexes = np.zeros(dataset["rewards"].shape)
