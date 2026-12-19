@@ -274,7 +274,7 @@ class TanhGaussianPolicy(nn.Module):
         if orthogonal_init:
             self.base_network.apply(lambda m: func.init_module_weights(m, True))
         else:
-            func.init_module_weights(self.base_network[-1], False)
+            func.init_module_weights(self.base_network.net[-1], False)
 
         self.log_std_multiplier = Scalar(log_std_multiplier)
         self.log_std_offset = Scalar(log_std_offset)
@@ -336,7 +336,7 @@ class FullyConnectedQFunction(nn.Module):
         if orthogonal_init:
             self.network.apply(lambda m: func.init_module_weights(m, True))
         else:
-            func.init_module_weights(self.network[-1], False)
+            func.init_module_weights(self.network.net[-1], False)
 
     def forward(
             self, observations: torch.Tensor, actions: torch.Tensor
