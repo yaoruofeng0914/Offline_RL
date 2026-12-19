@@ -21,6 +21,14 @@
 - 后续 PBC 和对照测试按算法、环境、训练条件、训练与污染种子、评估条件与种子、编号、目标回报和文件摘要留存原始明细。现有独立评估器支持的 NSAOP Drift 与待开发的 PBC 分开记录。
 - [模型保存](https://github.com/yaoruofeng0914/Offline_RL/blob/cfa3ac7cf9ba7b4535800d5a226ef50e73638781/utils/score_history.py) · [训练完整性检查](https://github.com/yaoruofeng0914/Offline_RL/blob/cfa3ac7cf9ba7b4535800d5a226ef50e73638781/utils/training_integrity.py) · [现有独立评估](https://github.com/yaoruofeng0914/Offline_RL/blob/cfa3ac7cf9ba7b4535800d5a226ef50e73638781/utils/fixed_eval.py)
 
+## 单卡双并行（2026-12-20）
+
+用户确定 DT、RDT、DeFog、BC、RBC、CQL、RIQL、UWMSG 全部采用双并行。单台主机仅运行一个正式启动器，整张 RTX 3090 共用两个训练进程名额。任一作业结束且输出校验通过后补下一项，最后只剩一项时单独收尾。训练期评估仍关闭。BENCH-002 的实测加速比仅适用于当时的 DT 短测，其他算法采用相同并行度是用户的排程决策。
+
+- [TRAIN-015 f943ad5](https://github.com/yaoruofeng0914/Offline_RL/commit/f943ad5cb9dea9d7e2763dbbd45f6dfcc6eda7f3) 基于 [train-014 cfa3ac7](https://github.com/yaoruofeng0914/Offline_RL/commit/cfa3ac7cf9ba7b4535800d5a226ef50e73638781)，尚未合入 dev。参见[双并行训练说明](https://github.com/yaoruofeng0914/Offline_RL/blob/f943ad5cb9dea9d7e2763dbbd45f6dfcc6eda7f3/docs/benchmark_training.md)。正式训练用 `bash train.sh --stage 1 --dry-run` 和 `bash train.sh --stage 2 --dry-run` 分开预览。只有经授权的正式任务才执行。现阶段只安排 [TRAIN-015-VERIFY](TASKS.md) 的限步复核。
+- 同一阶段、同一输出根重新启动时，复核历史成功项的清单、代码版本、进度、损失、编号及摘要后跳过。每次启动使用独立批次。失败停止派发，保留在途作业结果，不自动重试。不同输出根不共享锁和进度。正式阶段始终使用同一工作区和输出根。
+- 第一阶段排除已验收的 BENCH-001。八个算法首组全部验收通过后，另行启动后四组。第二阶段执行前启动器会复核首组 503 个新作业的成功记录和产物，不会自动接续。
+
 ## 正式 benchmark 种子方案
 
 2026-12-20 用户将正式训练顺序调整为 **1 + 4**。八个 baseline 先全部完成第 1 组（训练种子 0、污染种子 1000），统一验收通过后再跑第 2–5 组。五组固定配对及 PBC 种子不变。各算法和环境沿用下表，训练与污染种子逐行配对，不做笛卡尔积。
@@ -84,8 +92,8 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | 正式进度为第 1 组 1/504，第 2–5 组 0/2,016，五组合计 1/2,520。[TRAIN-014-VERIFY](https://github.com/yaoruofeng0914/Offline_RL/blob/42be9aa33439f749889750245da8781c9baf1b4d/collab/TASKS.md) 已验收。[BENCH-002](TASKS.md) 已验收，状态为 `VERIFIED`。无待执行任务 |
-| 最近代码 | [TRAIN-014 cfa3ac7](https://github.com/yaoruofeng0914/Offline_RL/commit/cfa3ac7cf9ba7b4535800d5a226ef50e73638781) · 新分支 `train-014` 继承 CLEAN-001，默认只存编号模型，研究端 CPU 合成测试通过，学校端 CPU 23/23、单卡短测 16/16 通过，160 份编号模型均通过核验，训练期评估和分数均为 0 |
+| 当前阶段 | 正式进度为第 1 组 1/504，第 2–5 组 0/2,016，五组合计 1/2,520。[TRAIN-014-VERIFY](https://github.com/yaoruofeng0914/Offline_RL/blob/42be9aa33439f749889750245da8781c9baf1b4d/collab/TASKS.md) 已验收。[BENCH-002](https://github.com/yaoruofeng0914/Offline_RL/blob/74193c5d85a68eca8cb9feeab768a0a7fa8c1703/collab/TASKS.md) 已验收。[TRAIN-015-VERIFY](TASKS.md) 状态为 `READY`，等待用户在学校端触发 |
+| 最近代码 | [TRAIN-015 f943ad5](https://github.com/yaoruofeng0914/Offline_RL/commit/f943ad5cb9dea9d7e2763dbbd45f6dfcc6eda7f3) · 两个正式阶段均使用两个训练进程。研究端 CPU 测试 36/36 通过，两阶段预览通过，待学校端复核 |
 | BENCH-001 状态 | `VERIFIED` · 本次授权的 1/1 项已完成，学校端已停止。10 份编号检查点、20 条训练期分数、200 条逐回合明细已在学校端核验并保留，未选分 |
 | 最近完成 | [学校端回执 454d39e](https://github.com/yaoruofeng0914/Offline_RL/commit/454d39e3f3fbcb09d1584fb04ba66948ba33aadc) · BENCH-002 单张 RTX 3090 上 DT、Hopper 10% 子集、Random-Obs 共 36/36 项计时短测完成。每组 4 项的总耗时中位数为串行 114.890 秒、双并行 89.382 秒、四并行 90.920 秒。双并行三轮均最快，比串行节省 22.2% 的总时间。诊断任务不计入正式进度 |
 | BENCH-001 运行记录 | [学校端回执 df250b8](https://github.com/yaoruofeng0914/Offline_RL/commit/df250b8e20ce5207fb65f254b36b49ffb786e57a) 与 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) 及单项清单一致。100,000 次更新，命令耗时 587.547 秒，进程显存多次采样为 492 MiB，未测得连续峰值或 GPU 利用率 |
@@ -98,8 +106,8 @@
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
 | 验证范围 | TRAIN-012 学校端已通过 106 项 CPU 回归和 16 项单卡短测。TRAIN-013 双方各自通过启动器 6/6、污染种子 2/2，五份预览清单一致。当时仅含六种污染条件，每对种子 432 项、4,320 个编号检查点、5,940 条训练期分数。详见[反馈日志](LOG.md) |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 按 1 + 4 计划另行安排第 1 组剩余 503 项训练。相同 DT 条件优先考虑双并行。正式启动器仍为串行，其他算法和长程训练的并行收益尚未验证 |
-| 当前边界 | 学校端已停止。不得重复 BENCH-001 或 BENCH-002。未启动其他正式作业、独立评估、PBC 或后台队列。RDT 保持 TRAIN-010 实现，旧版 UDT 不进入八基线计划。最终选分待定 |
+| 下一步 | 复核双并行启动器和八个 baseline 的限步训练。任务仅含双并行验证，未下发第一阶段剩余 503 项正式训练 |
+| 当前边界 | 不得重复 BENCH-001 或 BENCH-002。本次只允许按任务手动触发限步验证，诊断结果不纳入正式训练和 PBC。RDT 保持 TRAIN-010 实现，旧版 UDT 不进入八基线计划。最终选分待定 |
 
 ### 已验收的正式训练
 
@@ -107,7 +115,7 @@
 | --- | --- | --- | --- | --- |
 | BENCH-001 | `DT_hopper-medium-replay-v2_random_obs_s0_c1000` | [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) | [学校端回执 df250b8](https://github.com/yaoruofeng0914/Offline_RL/commit/df250b8e20ce5207fb65f254b36b49ffb786e57a) | 已计入，后续跳过 |
 
-当前启动器重新执行时会建立新批次。生成后续清单时按上表排除已验收项，并核对学校端本地记录。完整结果留在学校端，GitHub 只记录脱敏摘要。
+TRAIN-015 的正式阶段清单已排除上表作业。单独指定种子的自定义运行不共享阶段进度。正式执行前必须核对学校端本地记录。完整结果留在学校端，GitHub 只记录脱敏摘要。
 
 ## 协作方式
 
@@ -159,4 +167,5 @@
 - 2026-12-20 [TRAIN-014-VERIFY](https://github.com/yaoruofeng0914/Offline_RL/blob/42be9aa33439f749889750245da8781c9baf1b4d/collab/TASKS.md) 已验收。[学校端回执 b996aa2](https://github.com/yaoruofeng0914/Offline_RL/commit/b996aa29536d2e9f6daa2685b572c0c1a60196eb)确认 8 个算法的 Clean 与 Random-Obs 均在关闭训练期评估时按编号保存模型。未更改正式进度或代码分支。
 - 2026-12-20 发布 [BENCH-002](https://github.com/yaoruofeng0914/Offline_RL/blob/90bea13af396ce57752dc0cb99e50bd047292b7f/collab/TASKS.md)，使用 [bench-002 e39c2b2](https://github.com/yaoruofeng0914/Offline_RL/commit/e39c2b267ee8e3fa7af2fc0accb96eb3d71c6dc9)。研究端在 CPU 上通过新增测试 10/10、原有回归 23/23。
 - 2026-12-20 用户调整正式训练顺序。八个 baseline 先统一跑第 1 组，全部验收通过后再跑后四组。已核对新清单，BENCH-001 计入首组并跳过。BENCH-002 仍为独立测速任务。
-- 2026-12-20 [BENCH-002](TASKS.md) 已验收。[学校端回执 454d39e](https://github.com/yaoruofeng0914/Offline_RL/commit/454d39e3f3fbcb09d1584fb04ba66948ba33aadc)确认计时 180,000 次更新，360 份编号模型核验通过，训练期分数 0 条。双并行相对串行的总加速比为 1.285 倍，稳态吞吐量为 1.230 倍。结论限于本次短测，未下发新任务。
+- 2026-12-20 [BENCH-002](https://github.com/yaoruofeng0914/Offline_RL/blob/74193c5d85a68eca8cb9feeab768a0a7fa8c1703/collab/TASKS.md) 已验收。[学校端回执 454d39e](https://github.com/yaoruofeng0914/Offline_RL/commit/454d39e3f3fbcb09d1584fb04ba66948ba33aadc)确认计时 180,000 次更新，360 份编号模型核验通过，训练期分数 0 条。双并行相对串行的总加速比为 1.285 倍，稳态吞吐量为 1.230 倍。结论限于本次短测，未下发新任务。
+- 2026-12-20 用户确认八个 baseline 统一双并行。[TRAIN-015 f943ad5](https://github.com/yaoruofeng0914/Offline_RL/commit/f943ad5cb9dea9d7e2763dbbd45f6dfcc6eda7f3) 已完成研究端 CPU 测试，[TRAIN-015-VERIFY](TASKS.md) 等待触发。未启动正式作业。
