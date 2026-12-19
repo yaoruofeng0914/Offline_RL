@@ -38,7 +38,10 @@ def _validate(config):
             raise ValueError("Use nsaop for drift or leave --test_attack_mode empty for pointwise")
         if not config.test_attack_mode and config.eval_attack_mode not in ("random", "adversarial"):
             raise ValueError("Pointwise evaluation requires random or adversarial corruption")
-        if config.corruption_tag not in ("obs", "act", "rew"):
+        component = config.corruption_tag
+        if config.eval_all_checkpoints and config.corruption_mode == component == "none":
+            component = getattr(config, "eval_component", None)
+        if component not in ("obs", "act", "rew"):
             raise ValueError("Choose obs, act or rew for --corruption_tag")
     path = _checkpoint(config)
     if not path.is_file():
@@ -79,12 +82,15 @@ def _series_setup(config):
         setup.eval_target_return = targets[0]
     setup.test_attack_mode = ""
     setup.eval_attack_mode = "random"
-    setup.eval_attack_eps = 30 if config.corruption_tag == "rew" else 1
     missing = [f"policy_{i}.pth" for i in epochs
                if not (_checkpoint(setup).parent / f"policy_{i}.pth").is_file()]
     if missing:
         raise FileNotFoundError("Missing checkpoints: " + ", ".join(missing))
     _validate(setup)
+    # Validate the training identity first. Only the evaluation copy gets a tag.
+    if setup.corruption_mode == setup.corruption_tag == "none":
+        setup.corruption_tag = setup.eval_component
+    setup.eval_attack_eps = 30 if setup.corruption_tag == "rew" else 1
     setup._score_epochs = epochs
     return setup
 

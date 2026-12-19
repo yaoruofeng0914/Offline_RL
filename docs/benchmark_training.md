@@ -28,3 +28,70 @@ Use `--dataset-path` to override the algorithms' local dataset root. The existin
 | `<job_id>/<algorithm>/<env>/<run>/` | Parameters, models and per-epoch score files |
 
 The worker verifies all ten policies and their scores. The launcher checks the saved run identity, checkpoint filenames and score counts after a zero exit. A failed job stops the batch. Only a fully successful batch records `batch_completed`. A fresh invocation starts a new batch with the chosen filters. It does not resume or overwrite an old one. No score selection or post-training evaluation runs automatically.
+
+## Seven conditions for the eight baselines
+
+Request `clean` explicitly. The launcher keeps the original nine-algorithm,
+six-condition grid when no modes are specified. A request containing `clean`
+defaults to DT, RDT, DeFog, BC, RBC, CQL, RIQL and UWMSG. The legacy UDT
+entry point remains outside this comparison.
+
+```bash
+# Preview only the additional control runs for the first three pairs.
+bash train.sh --dry-run --modes clean --seed-pair 0 1000 --seed-pair 1 1001 --seed-pair 2 1002
+
+# Preview all seven conditions for one pair.
+bash train.sh --dry-run --modes clean random adversarial --seed-pair 0 1000
+```
+
+| Scope | Jobs | Numbered checkpoints | Training score rows |
+| --- | ---: | ---: | ---: |
+| Clean only, one pair | 72 | 720 | 990 |
+| All seven, one pair | 504 | 5,040 | 6,930 |
+| All seven, first three pairs | 1,512 | 15,120 | 20,790 |
+| All seven, five pairs | 2,520 | 25,200 | 34,650 |
+
+Use the same local input root as the paired corrupted jobs. Each training seed
+has one clean job per algorithm and environment. Supply one pair per training
+seed. The paired corruption seed identifies the comparison group and generates
+no noise. In a mixed grid, `--tags` filters only the two corrupted modes. A
+clean-only request rejects `--tags`. To add controls to an existing batch,
+request only `clean` and check local progress first. The launcher does not
+deduplicate across invocations.
+
+The plan labels the condition `clean`. The worker sets the native training mode
+and tag to `none`, the corruption rate and all input perturbation amplitudes to
+zero, and periodic evaluation to clean. It skips the training attack and its
+cache. Dataset fractions, preprocessing, network defaults, epoch schedules,
+and per-environment settings follow the original algorithm. Zero amplitudes
+are in place before the algorithm resolves any component-dependent settings.
+For example, clean RBC uses `wmse_coef=1`, RIQL uses `sigma=1`,
+`quantile=0.25` and five critics, and UWMSG uses `uncertainty_ratio=0.7`.
+RDT keeps its native environment rules, including the Kitchen correction rule.
+The clean control compares training recipes. Some corrupted recipes have
+different hyperparameters, so score differences can reflect both the data and
+the recipe.
+
+### Reuse the same clean policies
+
+For later independent evaluation, supply the exact training pair and directory
+containing `params.json` and the ten numbered policies. The following example
+runs the existing checkpoint evaluator when invoked. Replace the three path
+and component variables with local values. Supported components are `obs`,
+`act` and `rew`.
+
+```bash
+python -B clean_baseline.py --algorithm DT --env hopper-medium-replay-v2 \
+  --seed 0 --corruption_seed 1000 --eval_seed 2000 \
+  --dataset_path "$INPUT_ROOT" --checkpoint_dir "$CLEAN_RUN" \
+  --eval-component "$COMPONENT"
+```
+
+Repeat with the same checkpoint directory and evaluation seed for each test
+component. The evaluator verifies the clean training identity before applying
+the test component to a copy. In the evaluation rows, `corruption_mode=none`
+identifies clean training and `corruption_tag` identifies the test component.
+There is one fresh result directory per invocation. The four existing
+conditions are clean, random, adversarial and NSAOP drift. Count the repeated
+clean reference once when aggregating by policy. Preserve the separate target
+returns and all ten epochs. A future PBC evaluation requires its own protocol.
