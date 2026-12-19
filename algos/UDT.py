@@ -16,6 +16,7 @@ import pyrallis
 import torch
 import wandb
 from utils import fixed_eval, score_history, training_integrity
+from utils.outlier_correction import correct_outliers
 import utils.functions as func
 import utils.dt_functions_UDT as dt_func
 
@@ -283,46 +284,6 @@ def set_model(config: TrainConfig):
     return model
 
 
-def correct_outliers(config, data_info, data_dist, correct=False):  # New
-    mask = data_info.pop("mask")
-    time_steps = data_info.pop("time_steps")
-    traj_indexs = data_info.pop("traj_indexs")
-
-    attack_mask = data_info.pop("attack_mask")
-    attack_num = len(torch.where(attack_mask == 1)[0])
-
-    correct_info, correct_dict = {}, {}
-    for name, data, dist in zip(data_info.keys(), data_info.values(), data_dist):
-        if dist is not None:
-            predicted, target = data
-            with torch.no_grad():
-                diff = torch.square(predicted.detach() - target.detach()).sum(-1)
-            diff = diff.cpu().numpy()
-            if correct:
-                z_scores = (diff - dist.mean) / np.sqrt(dist.var)
-                outlier_indices = np.where(np.abs(z_scores) > dist.thershold)
-                correct_traj_indexs = traj_indexs.index_select(0, torch.tensor(outlier_indices[0], device=config.device))
-                correct_time_steps = time_steps[outlier_indices]
-                correct_data = predicted[outlier_indices]
-                correct_info[name] = {
-                    "traj_indexs": correct_traj_indexs.tolist(),
-                    "time_steps": correct_time_steps.tolist(),
-                    "correct_data": correct_data.detach().cpu().numpy(),
-                }
-
-                outlier_num = torch.where(mask[outlier_indices] == 1)[0].shape[0]
-                correct_num = torch.where(attack_mask[outlier_indices] == 1)[0].shape[0]
-                correct_ratio = correct_num / (outlier_num + 1e-6) # recall
-                attack_ratio = correct_num / (attack_num + 1e-6) # precision
-                correct_dict.update({
-                    f"{name}/mean": dist.mean, f"{name}/var": dist.var,
-                    f"{name}/outlier_num": outlier_num, f"{name}/correct_num": correct_num,
-                    f"{name}/correct_recall": correct_ratio, f"{name}/correct_precision": attack_ratio
-                })
-            diff = diff[np.where(mask.cpu().numpy() == 1)]
-            dist.update(diff)
-    return correct_info, correct_dict
-
 def train(config: TrainConfig, logger: Logger):
     training_integrity.preflight(config)
     # Set seeds
@@ -518,8 +479,6 @@ def train(config: TrainConfig, logger: Logger):
                 if correct:
                     for name, info in correct_info.items():
                         dataset.correct(info["traj_indexs"], info["time_steps"], info["correct_data"], name)
-                    if config.correct_thershold is not None and config.correct_thershold[1] > 0.0:
-                        config.recalculate_return = True
             # ====================================
         time_end = time.time()
         epoch_time = time_end - time_start
