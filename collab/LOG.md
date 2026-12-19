@@ -876,3 +876,9 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 研究端对照[RDT 官方实现 865fb60](https://github.com/jiawei415/RobustDecisionTransformer/blob/865fb60632153ed7d8a49e7941b675f026480006/utils/attack.py#L206-L346)与[本项目实现 7c38104](https://github.com/yaoruofeng0914/Offline_RL/blob/7c381049f803d6ba1edf22cd56fd1da35398967c/utils/attack.py#L293-L512)，核对六种数值变换、对抗初始化、优化目标和更新过程。保留官方实现中首次 Q 计算的双重标准差缩放，后续每步执行投影。与论文附录 C.1 对初始变量范围的描述存在差异。八个算法的强度配置及启动器污染概率一致。开发分支与 CLEAN-001 的训练污染模块文件对象相同。
 - 决策前已在冻结版上完成 2,160 项污染训练配置解析、19 项 CPU 测试及八算法 × 六条件合成数据检查。相同输入和污染种子下选中位置一致，同条件跨算法写入值相同，最终扰动满足范围约束。合成对照表明改变初始化可能改变最终样本，未据此判断真实任务中的攻击强度或得分。
 - 本次仅更新两份协作文档。[BENCH-001](TASKS.md) 任务文件对象仍为 `57212613fc433d57e196d6d75e566c840ef735f3`，学校端任务仍限于 DT、Hopper、Random-Obs 的前三组。未改源码、未下发其他任务、未触发训练或评估。
+
+## 2026-12-20（UTC+8） · BENCH-001 · READY · 改为单种子试跑
+
+- 用户要求先试一组。[当前任务](TASKS.md) 取代[旧三组指令](https://github.com/yaoruofeng0914/Offline_RL/blob/c40ca58fde1595fe6e1ff182e74918081a42d985/collab/TASKS.md)，旧任务文件对象为 `57212613fc433d57e196d6d75e566c840ef735f3`。只执行 DT、Hopper medium-replay v2、Random-Obs、训练种子 0、污染种子 1000。保留五组总计划，另外四组本次均不运行。
+- 研究端按 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) 核对 51 份相关文件，复跑 Bash 语法、原三项和新单项只读预览，使用 DT 实际命令行解析器和训练前检查。单项与旧清单第一项逐字段一致，输出根和输入根沿用原设置。原清单摘要为 `16eb9a668cf282fa`，新清单摘要为 `02c5947c4211e614`。预览未产生训练输出。
+- 预期 100 轮 × 1,000 次更新，10 份编号检查点，两个目标回报合计 20 条训练期分数。通过验收后计入正式计划，后续排除该项。已要求学校端跨任务版本查重，一项结束即停。本次更新仅修改三份协作文档，未改训练代码，未启动学校端作业，未收到执行回执。
