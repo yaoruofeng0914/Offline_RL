@@ -14,10 +14,10 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | 全部基线重训前的数据核查。研究端已完成路径检查与合成样本测试，学校端已完成只读核查，发现训练路径缺失和 Kitchen 样本顺序差异 |
+| 当前阶段 | DATA-001 只读核查已验收。已定位训练路径缺失和 Kitchen 样本顺序差异，尚未修复，未启动重训 |
 | 最近任务 | [DATA-001 · 数据来源、样本顺序与污染缓存核查](TASKS.md) |
-| 当前状态 | `REPORTED` |
-| 最近完成 | [dev 提交 5c3ff72](https://github.com/yaoruofeng0914/Offline_RL/commit/5c3ff727e61e392b0d803857dae804a70d271596) 在九个训练入口逐轮记录所有目标回报和每个回合的分数。训练后可单独运行四种测试条件的评估。UDT 批次汇总保留逐轮逐目标记录。详见[评估与文件说明](https://github.com/yaoruofeng0914/Offline_RL/blob/5c3ff727e61e392b0d803857dae804a70d271596/docs/fixed_eval.md) |
+| 当前状态 | `VERIFIED` |
+| 最近完成 | [学校端回执 813393d](https://github.com/yaoruofeng0914/Offline_RL/commit/813393db62bfd5f566ac40890b1fa9364d57ab1a) 已核对。[dev 5c3ff72](https://github.com/yaoruofeng0914/Offline_RL/commit/5c3ff727e61e392b0d803857dae804a70d271596) 的九个算法按默认配置核查了训练、独立评估和干净参考的文件来源。详见[反馈日志](LOG.md) |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端在 EVAL-001 中获准后通过终端 Git 抓取 dev 并快进独立工作区。协作文档通过 GitHub 连接器同步 |
 | 代码基线 | 固定使用 GitHub 原版 `a946e0029de2aa1ec1947f760b8ab2a78afad974`。main 保留原版，dev 用于逐项开发，codex-sync 只同步协作记录 |
@@ -25,10 +25,10 @@
 | 本地存储 | 候选检查点 43,371 个，约 167.02 GB。所统计文件按长度合计约 173.4 GB，未去重。磁盘可用约 545 GB |
 | 实验资源 | 指定一台 Ubuntu 主机，一张 RTX 3090（24 GiB）。`offline_rl` 环境为 Python 3.8.20、PyTorch 2.4.1+cu124。原生 SSH 与获批的 Codex 命令均通过基础 CUDA 运算检查 |
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
-| 验证范围 | EVAL-002 第二版在学校端通过 31/31 项 CPU 测试，520 行合成记录完整。DATA-001 在研究端对比了 486 组配置，发现四个算法的训练与评估路径不同，另有三个模型在 Kitchen 使用不同于干净参考的文件。合成测试复现了样本重排后旧缓存错配，学校端确认四个算法的 36 个训练入口组合缺文件，三项 Kitchen 数据的完整轨迹相同但顺序不同。54 个缓存索引吻合，数值与样本的对应关系未证实。详见[反馈日志](LOG.md) |
+| 验证范围 | 四个算法的 36/81 个算法与环境组合找不到训练文件，每个训练种子影响 216/486 组配置。三项 Kitchen 的两种数据文件包含相同的完整轨迹，顺序不同。54 份旧缓存均通过索引检查，尚未证实缓存值与当前样本逐一对应。上项 EVAL-002 第二版的 31/31 项 CPU 测试仍为合成验证 |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 研究端核验 DATA-001 后决定统一数据来源、轨迹顺序及缓存隔离方案。正式重训前还需核查训练配置、检查点保存、磁盘预算、DT 训练期普通攻击器传递和 CQL 非正交初始化 |
-| 当前边界 | 本轮只读核查，不改代码、数据或缓存，不启动训练或正式评估。保留全部十个检查点的分数，最终计分方式待定 |
+| 下一步 | 建议 DATA-002 统一九个算法在污染前的数据读取与顺序，并用小测试检查训练、评估和干净参考。随后单独处理缓存隔离与验证。两项均未下发。重训前还需核查训练配置、检查点保存、磁盘预算、DT 训练期普通攻击器传递和 CQL 非正交初始化 |
+| 当前边界 | 本次仅验收核查结果。未修改代码、数据或缓存，未运行训练或正式评估。保留全部十个检查点的分数，最终计分方式待定。当前没有待执行任务 |
 
 ## 协作方式
 
@@ -54,3 +54,4 @@
 - 2026-12-19 已核对 CONFIG-001 [实验端回执 6fe95a6](https://github.com/yaoruofeng0914/Offline_RL/commit/6fe95a6929792629db8ed4a706452a50c1634691)。学校端与 [dev 提交 4aa9325](https://github.com/yaoruofeng0914/Offline_RL/commit/4aa93250afa505f4283ef173244eead8edd363df) 一致，配置测试 4/4、评估开关回归测试 5/5 通过，任务已验收。
 - 2026-12-19 已核对 EVAL-001B [实验端回执 6a35fb6](https://github.com/yaoruofeng0914/Offline_RL/commit/6a35fb6c5244a8c8c7d703e68c2b7dfca906adaa)。学校端与 [dev 提交 bc3d728](https://github.com/yaoruofeng0914/Offline_RL/commit/bc3d728e26d60bce7c65ec91f8b68dfe9a6742db) 一致，六个基线的评估测试和两组回归测试共 16/16 通过，任务已验收。
 - 2026-12-19 已核对 EVAL-002 第二版[实验端回执 eb0e641](https://github.com/yaoruofeng0914/Offline_RL/commit/eb0e64168cb5a1faae3d93e836a1063f12efec15)。学校端与 [dev 提交 5c3ff72](https://github.com/yaoruofeng0914/Offline_RL/commit/5c3ff727e61e392b0d803857dae804a70d271596) 一致，31/31 项测试通过，520 行合成记录完整，任务已验收。主表计分规则留待后续决定。
+- 2026-12-19 完成 DATA-001 只读核查验收。[学校端回执 813393d](https://github.com/yaoruofeng0914/Offline_RL/commit/813393db62bfd5f566ac40890b1fa9364d57ab1a) 确认四个算法训练路径缺失及三项 Kitchen 的样本顺序差异，旧缓存适用性仍待验证。

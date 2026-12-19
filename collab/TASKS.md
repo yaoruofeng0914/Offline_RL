@@ -1,23 +1,12 @@
 # 当前任务
 
+目前没有待执行任务。
+
 ## DATA-001 · 数据来源、样本顺序与污染缓存核查
 
-**状态** `READY`。学校端只读核查一次，回传后停止。上项 [EVAL-002 第二版](https://github.com/yaoruofeng0914/Offline_RL/blob/604fc97ae977a48d1ad470ad73fe67457e2892d9/collab/TASKS.md) 已验收。
+**状态** `VERIFIED`。2026-12-19 已验收只读核查结果，无需重复执行。代码仍为 [dev 5c3ff72](https://github.com/yaoruofeng0914/Offline_RL/commit/5c3ff727e61e392b0d803857dae804a70d271596)，修复尚未开始。
 
-**目标**　判定同一环境、污染方式和分量下，九个算法能否使用顺序一致的训练样本，识别会读不到数据或误用旧缓存的组合。研究端的合成测试见[反馈日志](LOG.md)。
-
-### 版本与边界
-
-- 按[操作约定](AGENTS.md)读取同一提交的四份协作文档，记录协作提交和任务文件对象 ID，按任务编号与任务文件对象 ID 查重。核对学校端独立工作区 [dev 提交 5c3ff72](https://github.com/yaoruofeng0914/Offline_RL/commit/5c3ff727e61e392b0d803857dae804a70d271596) 与树 `e43a232c517d1356870e5f57dea647eb2e523e84`。开始和结束时检查独立工作区与原工程的 HEAD、索引及工作区状态，保留原工程已有改动。开发版本不符或开发工作区有改动时先报告，不切换或清理。
-- 只使用 CPU 和现有环境。可用 `python -B` 在内存中检查路径、文件元数据及可信的本地数据。不要运行训练、评估、数据生成脚本或对真实目录调用 `attack_dataset`，它会在缓存缺失时写入。不要下载、安装、修改代码、创建链接、写入或清理实验文件。不要加载模型、执行未知来源的序列化内容或调整权限。
-
-### 核查与对照
-
-1. 按 [train_UDT.sh](https://github.com/yaoruofeng0914/Offline_RL/blob/5c3ff727e61e392b0d803857dae804a70d271596/train_UDT.sh) 的九个环境核对 BC、RBC、CQL、RIQL、UWMSG、DeFog、DT、RDT、UDT。使用 dev 默认数据根和配置，区分训练、单独评估时的训练数据加载及[干净参考](https://github.com/yaoruofeng0914/Offline_RL/blob/5c3ff727e61e392b0d803857dae804a70d271596/utils/functions.py)。MuJoCo、Adroit 和 Kitchen 的比例分别为 0.1、0.01 和 1.0。逐个环境统计路径存在、可读、缺失、指向同一文件或独立副本。特别检查 RBC、CQL、RIQL、UWMSG 训练时找的 `original/*_ratio_*.pt` 和根目录 HDF5，是否与其他入口的 `datasets/*_ratio_*.pt` 和 `original/*.hdf5` 一致。只记录相对路径模式和数量。按代码目录核对九个 IQL 模型的文件可用性，不读权重内容。
-2. 对三项 Kitchen，逐一比较 `datasets/*_ratio_1.0.pt` 与实际 HDF5 来源。对可信数据只读核对行数、完整轨迹数、末尾未闭合行数、观测、动作、奖励、终止及超时标记的逐行顺序。可分块比较，先统一等价的单列形状并说明类型差异。若顺序不同，可用本地逐轨迹摘要的多重集合判断是否只重排，保留重复次数。无法完整比较时标为未知。对其余环境以同一文件为对照，存在独立副本时再核对内容和顺序。不要上报样本、逐行索引或数据指纹。
-3. 按 [attack.py](https://github.com/yaoruofeng0914/Offline_RL/blob/5c3ff727e61e392b0d803857dae804a70d271596/utils/attack.py) 在内存中推导缓存名称。九个环境 × random/adversarial × obs/act/rew 共 54 个键，每次仅一个分量。污染率 0.3、污染种子 0、IQL，随机奖励幅度 30.0，其他幅度 1.0。按模式、环境组将 54 个键分为存在且可读、缺失、存在但不可读三类，另注明是否会尝试读取。区分文件存在与实际可用。核查这些键能否区分不同来源、顺序和污染种子，种子 0 与 1 只做名称对照。对可信且可读的已有缓存可核对索引范围、分区、长度与预期采样是否匹配，注明覆盖数。缺少来源或顺序证据时明确标为未知，即使索引吻合也不确认内容有效。
-4. 汇总哪些入口会缺文件、哪些可能读错样本、哪些已确认相同。缺文件或顺序差异属于核查结果，保留现状。无法安全读取的文件跳过并说明，继续其他可做的检查。
-
-### 回传与验收
-
-只通过 GitHub 连接器在 `codex-sync` 的同一提交内更新 [PROJECT.md](PROJECT.md) 与追加 [LOG.md](LOG.md)。记录读取提交、任务对象 ID、代码版本、环境、覆盖数、对照结论、未核实项和前后工作区状态。使用 `REPORTED`，若无法开展核心核查则用 `BLOCKED`。不改本任务及其他文件，不传本地绝对路径、机器信息、原始输出、数据、缓存或模型。回传前复核任务版本及分支，回传后读回验证并停止。研究端收到用户通知后验收。
+- RBC、CQL、RIQL、UWMSG 在九个环境中的默认训练路径均指向缺失文件。每个训练种子有 216/486 组配置会在读取污染缓存前受阻。
+- 三项 Kitchen 的比例 PT 与标准 HDF5 含相同的完整轨迹，排列顺序不同。DT、RDT、UDT 加载 PT，BC、DeFog 和干净参考使用 HDF5。
+- 54 份缓存可读，索引与污染种子 0 的采样分区一致。历史生成来源及顺序未知，尚未确认受扰值与输入逐行匹配。暂不启动训练。
+- [原任务与验收条件](https://github.com/yaoruofeng0914/Offline_RL/blob/32434bb2ddecf67dcafcfde436cf0b80d7db8c5e/collab/TASKS.md) · [学校端回执 813393d](https://github.com/yaoruofeng0914/Offline_RL/commit/813393db62bfd5f566ac40890b1fa9364d57ab1a) · [反馈日志](LOG.md) · [项目进度](PROJECT.md)
