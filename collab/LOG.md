@@ -715,3 +715,11 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 训练种子 2、污染种子 13、概率 0.3。四组在同一 Hopper 10% 子集上独立重算，输入顺序及受扰位置一致，各选中并实际改变 9,865 行，未选中行和非目标字段未变。随机动作按干净动作各维标准差加均匀噪声，对抗动作逐维扰动在规定范围内。随机奖励按同种子均匀替换，对抗奖励取反。四组缓存键互异，创建 4 次、命中 36 次。仅对抗动作加载一次 IQL 双 Q 权重，另计 1,000 次扰动优化。
 - 按四组九算法复算 36 项、360 次训练更新、600 次含 CUDA 模型梯度的优化器调用，损失及受检梯度有限。每组 90 份编号检查点、130 条分数。合计 360 份编号检查点哈希匹配并严格回读，CSV 与 JSONL 对应同一批 520 条分数。未择优或计入正式结果。
 - 脚本计时相加，缓存生成 1.435 秒，九算法四组短测 61.594 秒，共 63.029 秒，不含子进程启动等外部开销。PyTorch 峰值已分配 260.25 MiB、已保留 286 MiB。每项仅 10 轮，未覆盖 UDT 和 RDT 第 50 轮后的异常值校正。未启动正式训练或独立评估，未下发下一项。
+
+## 2026-12-19（UTC+8） · TRAIN-011 · READY · 研究端
+
+- 依据[上次验收](https://github.com/yaoruofeng0914/Offline_RL/blob/84a0014a8c4a5d760fb964d91e920657edd23d4b/collab/TASKS.md)，只检查 UDT、RDT 在第 50 轮之后的异常值校正。旧版 [dev a10ae29](https://github.com/yaoruofeng0914/Offline_RL/commit/a10ae297f702d38ae7cc985d485288327adf95d2) 上先运行同一组 7 项专项测试，18 个子用例断言失败。Hopper 合成例中，模型预测 0.007 被直接写入原始奖励，再采样会变成约 0.000007，原始 RTG 缓存未刷新。缩放为 1 的对照也暴露出缓存问题。另有填充位置进入候选、查准率与召回率分母颠倒。旧版第 50、51 轮触发时机正确。
+- [dev ec5e0af](https://github.com/yaoruofeng0914/Offline_RL/commit/ec5e0af6b1b94647107d6b5abdca97f00ccb4c18)，树 `178cb7aadfcf7d91b72b09075871dbbaa868da45`。修改 algos/UDT.py、algos/RDT.py 和 utils 下两份 dt_functions 实现，新增 [共享校正函数](https://github.com/yaoruofeng0914/Offline_RL/blob/ec5e0af6b1b94647107d6b5abdca97f00ccb4c18/utils/outlier_correction.py)和[专项测试](https://github.com/yaoruofeng0914/Offline_RL/blob/ec5e0af6b1b94647107d6b5abdca97f00ccb4c18/tests/test_outlier_correction.py)。按原始量纲写回奖励，按批内顺序覆盖重叠位置，每批仅对改动奖励的轨迹刷新一次完整 RTG（γ=1）。保留用户配置的重算选项。动作直接写回。校正沿用此前的误差统计量和严格阈值，零方差只标记非零偏差，全填充不更新统计量。污染标签只用于诊断。
+- 研究端 Python 3.12.16、PyTorch 2.6.0+cpu、NumPy 2.3.5，D4RL 和 W&B 使用导入占位。CPU 合成专项 7/7、完整回归 98/98（含专项），均退出 0，无跳过。UDT 与 RDT 各覆盖 act、rew、obs，第 50、51 轮各 3 步，设频率 2 时只有 act、rew 在第 51 轮步号 0、2 触发。中间奖励恢复为 7，再采样约 0.007，原始 RTG 为 [11, 10, 3]。缩放为 1 的两组对照、动作隔离、填充过滤、标签独立性、重叠写回、空掩码和指标均通过。
+- 额外 CPU 抽查使用合成随机数种子 13，长度 1、3、65、279、1000，两种缩放，每个组合 50 批、每批写回 4 次，两个算法合计 1,000 批。原始奖励与参考写回一致，缓存与逐步重算逐元素相同。Python 3.8 语法解析、差异检查及远端 6 个文件回读通过。main 未改。
+- 学校端待同步复测。只用合成 CPU 测试，未读取真实数据或运行 GPU 作业。未验证校正对长程训练和正式得分的影响。此前 Hopper 十轮短测未触发此路径。未启动正式训练或独立评估，未下发后续任务。
