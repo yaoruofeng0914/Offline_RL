@@ -1,8 +1,30 @@
 # Planning a benchmark run
 
-Use `bash train.sh` from the repository root. The default is a preview. It prints one JSON object per job to stdout and the totals to stderr. Previewing creates no files, loads no data and launches no training processes.
+Use `bash train.sh` from the repository root. The default is a preview. It prints one JSON object per pending job to stdout and the totals to stderr. Previewing creates no files and launches no training processes. A stage preview rechecks earlier successful outputs in the same output root.
 
-## Preview the grid
+## Formal benchmark on one RTX 3090
+
+Use one Linux launcher and one persistent output root for all eight baselines. There are two training slots **in total**, shared by DT, RDT, DeFog, BC, RBC, CQL, RIQL and UWMSG. Each slot runs an independent CUDA training process. When a worker exits and its output passes validation, the next pending job can start. A single remaining job runs on its own. Both workers inherit the same GPU selection. The numerical libraries use one thread per worker.
+
+For read-only planning, set `INPUT_ROOT` and `OUTPUT_ROOT` to the intended local directories. Use the same paths and checkout for both stages and any restart.
+
+```bash
+bash train.sh --stage 1 --dry-run --dataset-path "${INPUT_ROOT:?}" --output-root "${OUTPUT_ROOT:?}"
+bash train.sh --stage 2 --dry-run --dataset-path "${INPUT_ROOT:?}" --output-root "${OUTPUT_ROOT:?}"
+```
+
+| Stage | Training and corruption seeds | New jobs before local restarts | New numbered checkpoints |
+| --- | --- | ---: | ---: |
+| 1 | (0, 1000) | 503 | 5,030 |
+| 2 | (1, 1001) through (4, 1004), paired in order | 2,016 | 20,160 |
+
+Stage 1 excludes the accepted BENCH-001 job `DT_hopper-medium-replay-v2_random_obs_s0_c1000`. Keep its ten original checkpoints. Stage 1 then covers 504 jobs in total. Both stages include clean training and both corruption modes on each of the three components, with training evaluation disabled.
+
+To run an authorized stage, replace its `--dry-run` with `--execute`. Stage 1 stops after its own queue. Review all 504 results before separately starting stage 2. Stage 2 execution rechecks the 503 new successes under the same root and refuses to start if any are missing. The human review of BENCH-001 and the stage 1 results remains separate.
+
+Stage attempts live under `stage-1/batch.*` and `stage-2/batch.*`. Only one launcher may execute in an output root at a time. Always use the same root on the experiment host. Different roots do not share a lock or progress. On a failure, the launcher stops dispatching work, waits for any remaining worker and returns a nonzero status. Inspect the logs and resolve the failure before starting the same stage again. Earlier successful jobs are skipped only after matching the recorded plan, Git revision, output identity, training steps, finite logged losses and checkpoint hashes. A missing or damaged record stops the launch for review. Unfinished jobs start from the beginning in a fresh batch. No job is retried automatically.
+
+## Custom previews and diagnostics
 
 ```bash
 bash train.sh --dry-run
@@ -16,7 +38,9 @@ One full grid covers nine algorithms, nine environments, random and adversarial 
 
 ## Execution and results
 
-Execution requires both `--execute` and an explicit `--seed-pair TRAIN CORRUPTION`. Use the same filters as the preview and remove `--dry-run`. The launcher starts one CUDA job at a time, uses the active Python interpreter, disables W&B and enables model saving. Corrupted runs keep the 0.3 training corruption probability. Clean and corrupted runs both skip rollouts. The training command omits `eval_seed`. The learner still uses its original dataset, update schedule, loss and logging.
+Custom runs outside the formal stages require `--execute` and an explicit `--seed-pair TRAIN CORRUPTION`. The launcher defaults to two workers. Only custom runs accept `--workers 1` for serial diagnostics. Custom execution rejects a plan containing BENCH-001. Keep diagnostics outside the formal stage directories.
+
+The launcher uses the active Python interpreter, disables W&B and enables model saving. Corrupted runs keep the 0.3 training corruption probability. Clean and corrupted runs both skip rollouts by default. The training command omits `eval_seed`. The learner still uses its original dataset, update schedule, loss and logging.
 
 ### Save first, evaluate separately
 
@@ -31,22 +55,22 @@ Use `--dataset-path` to override the algorithms' local dataset root. The existin
 | File | Contents |
 | --- | --- |
 | `plan.jsonl` | Entire plan, including argument vectors, both seeds and the console log for each job |
-| `progress.jsonl` | Start time, initial Git HEAD when available, job events, exit codes, failure reasons and successful run directories |
+| `progress.jsonl` | Start time, Git HEAD when available, stage, worker limit, job IDs, exit codes, failure reasons and successful run directories. Match events by job ID because completion order can vary. |
 | `<job_id>/console.log` | Worker stdout and stderr |
 | `<job_id>/<algorithm>/<env>/<run>/` | Parameters, training progress, numbered models and `checkpoints.jsonl` by default |
 
-The worker strictly reloads all ten policies, checks for non-finite parameters and compares the digests. After a zero exit, the launcher checks the saved identity, schedule, index and files. The default run produces no training score files or best-model summaries. A failed job stops the batch. Only a fully successful batch records `batch_completed`. A fresh invocation starts a new batch with the chosen filters. It does not resume or overwrite an old one. No score selection or post-training evaluation runs automatically.
+The worker strictly reloads all ten policies, checks for non-finite parameters and compares the digests. After a zero exit, the launcher checks the saved identity, schedule, index and files. The default run produces no training score files or best-model summaries. Only a fully successful batch records `batch_completed`. Custom runs create a fresh batch on every invocation. No score selection or post-training evaluation runs automatically.
 
 ## Seven conditions for the eight baselines
 
-Request `clean` explicitly. The launcher keeps the original nine-algorithm,
+For custom previews, request `clean` explicitly. The launcher keeps the original nine-algorithm,
 six-condition grid when no modes are specified. A request containing `clean`
 defaults to DT, RDT, DeFog, BC, RBC, CQL, RIQL and UWMSG. The legacy UDT
 entry point remains outside this comparison.
 
 ```bash
-# Preview only the additional control runs for the first three pairs.
-bash train.sh --dry-run --modes clean --seed-pair 0 1000 --seed-pair 1 1001 --seed-pair 2 1002
+# Preview the first pair's clean controls.
+bash train.sh --dry-run --modes clean --seed-pair 0 1000
 
 # Preview all seven conditions for one pair.
 bash train.sh --dry-run --modes clean random adversarial --seed-pair 0 1000
@@ -56,7 +80,7 @@ bash train.sh --dry-run --modes clean random adversarial --seed-pair 0 1000
 | --- | ---: | ---: | ---: |
 | Clean only, one pair | 72 | 720 | 0 |
 | All seven, one pair | 504 | 5,040 | 0 |
-| All seven, first three pairs | 1,512 | 15,120 | 0 |
+| All seven, last four pairs | 2,016 | 20,160 | 0 |
 | All seven, five pairs | 2,520 | 25,200 | 0 |
 
 Use the same local input root as the paired corrupted jobs. Each training seed
@@ -64,8 +88,8 @@ has one clean job per algorithm and environment. Supply one pair per training
 seed. The paired corruption seed identifies the comparison group and generates
 no noise. In a mixed grid, `--tags` filters only the two corrupted modes. A
 clean-only request rejects `--tags`. To add controls to an existing batch,
-request only `clean` and check local progress first. The launcher does not
-deduplicate across invocations.
+request only `clean` and check local progress first. Only the formal stage
+presets check prior batches for reusable jobs.
 
 The plan labels the condition `clean`. The worker sets the native training mode
 and tag to `none`, the corruption rate and all input perturbation amplitudes to

@@ -1,11 +1,17 @@
-"""Plan Offline_RL training jobs. Only --execute with explicit seed pairs starts workers."""
+"""Preview by default. Run at most two independent learners on one GPU."""
 
 import argparse
 import csv
 import json
+import math
+import os
+import signal
 import subprocess
 import sys
 import tempfile
+import time
+from contextlib import contextmanager
+from copy import copy
 from datetime import datetime, timezone
 from itertools import product
 from pathlib import Path
@@ -20,6 +26,8 @@ ENVS = ("halfcheetah-medium-replay-v2", "hopper-medium-replay-v2", "walker2d-med
         "door-expert-v0", "hammer-expert-v0", "relocate-expert-v0")
 MODES = ("random", "adversarial")
 TAGS = ("obs", "act", "rew")
+ACCEPTED = "DT_hopper-medium-replay-v2_random_obs_s0_c1000"
+STAGES = {1: [(0, 1000)], 2: [(i, 1000 + i) for i in range(1, 5)]}
 
 
 def seed(value):
@@ -32,7 +40,11 @@ def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="Print JSONL to stdout only (default)")
-    mode.add_argument("--execute", action="store_true", help="Run jobs serially, stop on first failure")
+    mode.add_argument("--execute", action="store_true", help="Run the explicit stage or seed pairs")
+    parser.add_argument("--stage", type=int, choices=(1, 2),
+                        help="Formal eight-baseline plan. Stage 1 covers seed 0, stage 2 covers seeds 1-4")
+    parser.add_argument("--workers", type=int, choices=(1, 2), default=2,
+                        help="Two workers total. Serial mode is available for custom diagnostics")
     parser.add_argument("--seed-pair", action="append", nargs=2, type=seed,
                         metavar=("TRAIN", "CORRUPTION"), help="Repeat for each pair. Preview default: 2 13")
     axes = dict(algorithms=ALGORITHMS, envs=ENVS, modes=MODES + ("clean",), tags=TAGS)
@@ -44,8 +56,14 @@ def parse_args(argv):
                         help="Opt into legacy diagnostic rollouts and score files during training")
     parser.add_argument("--dataset-path", type=Path, help="Optional local dataset root for every algorithm")
     args = parser.parse_args(argv)
+    if args.stage:
+        if (args.seed_pair or args.training_eval or args.workers != 2
+                or any(getattr(args, name) for name in axes)):
+            parser.error("--stage fixes the seeds, grid, two workers and checkpoint-only mode")
+        args.seed_pair = STAGES[args.stage]
+        args.modes = ["clean", *MODES]
     if args.execute and not args.seed_pair:
-        parser.error("--execute requires at least one explicit --seed-pair TRAIN CORRUPTION")
+        parser.error("--execute requires --stage or an explicit --seed-pair TRAIN CORRUPTION")
     args.seed_pair = [tuple(pair) for pair in args.seed_pair or [(2, 13)]]
     # Keep the original grid unless clean training was explicitly requested.
     args.modes = args.modes or MODES
@@ -78,6 +96,8 @@ def plan(args, batch):
             args.seed_pair, args.algorithms, args.envs, conditions):
         label = "clean" if mode == "clean" else f"{mode}_{tag}"
         job_id = f"{algo}_{env}_{label}_s{train}_c{corruption}"
+        if args.stage and job_id == ACCEPTED:
+            continue
         directory = batch / job_id
         if mode == "clean":
             # Record the paired seed for provenance. No data perturbation is sampled.
@@ -184,60 +204,201 @@ def event(stream, status, **fields):
           file=stream, flush=True)
 
 
-def execute(batch, jobs):
-    """One GPU, one child at a time. Persist the full plan before starting the first job."""
+def check_result(job, stage):
+    """Retain the existing checkpoint checks and audit every formal training run."""
+    run = check_output(job)
+    if stage:
+        end = 100 if job["algorithm"] in SEQUENCE else 1000
+        epochs = range(end - 90, end + 1, 10)
+        with (Path(run) / "progress.csv").open(newline="", encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream))
+        if len(rows) != len(epochs):
+            raise ValueError("Missing training progress")
+        for epoch, row in zip(epochs, rows):
+            losses = [v for k, v in row.items() if k.startswith("update/") and "loss" in k]
+            if (float(row["epoch"]) != epoch or float(row["update/gradient_step"]) != 1000 * epoch
+                    or not losses or not all(math.isfinite(float(v)) for v in losses)):
+                raise ValueError(f"Bad step count or loss at epoch {epoch}")
+    return run
+
+
+def pending(args, batch):
+    """Recheck previous successes only within this stage and output root."""
+    jobs = {job["job_id"]: job for job in plan(args, batch)}
+    if not args.stage:
+        return list(jobs.values())
+    folder = args.output_root / f"stage-{args.stage}"
+    for prior in sorted(folder.glob("batch.*")):
+        expected = {job["job_id"]: job for job in plan(args, prior)}
+        saved = {}
+        with (prior / "plan.jsonl").open(encoding="utf-8") as stream:
+            for line in stream:
+                job = json.loads(line)
+                name = job["job_id"]
+                if name in saved or job != expected.get(name):
+                    raise ValueError(f"Prior plan conflicts with current stage: {name}")
+                saved[name] = job
+        with (prior / "progress.jsonl").open(encoding="utf-8") as stream:
+            meta = json.loads(stream.readline())
+            if (meta["status"] != "batch_started" or meta["stage"] != args.stage
+                    or meta["git_head"] != git_head() or meta["total"] != len(saved)):
+                raise ValueError(f"Prior batch metadata mismatch: {prior}")
+            for line in stream:
+                record = json.loads(line)
+                if record["status"] != "succeeded":
+                    continue
+                name = record["job_id"]
+                if (name not in jobs or name not in saved or record["exit_code"] != 0
+                        or record["run_dir"] != check_result(saved[name], args.stage)):
+                    raise ValueError(f"Duplicate or invalid success: {name}")
+                del jobs[name]
+    return list(jobs.values())
+
+
+@contextmanager
+def exclusive(root):
+    """Hold one Linux output-root lock, inherited by workers if the parent dies."""
+    import fcntl
+
+    root.mkdir(parents=True, exist_ok=True)
+    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError("Another benchmark is using this output root") from None
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def stop_children(active):
+    for child in active:
+        if child.poll() is None:
+            child.terminate()
+    for child in active:
+        try:
+            child.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.wait()
+
+
+def schedule(stream, jobs, workers, stage, lock_fd):
+    """The parent alone writes progress. Drain active work after any failure."""
+    env = dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
+               NUMEXPR_NUM_THREADS="1", WANDB_MODE="disabled", LOG_FORMAT="log,csv")
+    active = {}
+    launched = 0
+    failure = 0
+
+    def failed(label, code, reason):
+        nonlocal failure
+        failure = failure or code
+        event(stream, "failed", **label, exit_code=code, reason=reason)
+        print(f"FAILED {label['job_id']} exit={code} log={label['log']} ({reason})", file=sys.stderr)
+
+    try:
+        while active or (not failure and launched < len(jobs)):
+            for child, (job, label) in list(active.items()):
+                rc = child.poll()
+                if rc is None:
+                    continue
+                del active[child]
+                if rc:
+                    failed(label, rc if rc > 0 else 128 - rc, f"worker return code {rc}")
+                    continue
+                try:
+                    run = check_result(job, stage)
+                except (OSError, ValueError, KeyError, TypeError, csv.Error) as exc:
+                    failed(label, 1, str(exc))
+                else:
+                    event(stream, "succeeded", **label, exit_code=0, run_dir=run)
+            if not failure and len(active) < workers and launched < len(jobs):
+                # Recheck the other worker after a potentially long output audit.
+                if any(child.poll() is not None for child in active):
+                    continue
+                job = jobs[launched]
+                launched += 1
+                label = dict(index=launched, total=len(jobs), job_id=job["job_id"], log=job["log"])
+                print(f"[{launched}/{len(jobs)}] {job['job_id']} -> {job['log']}", flush=True)
+                event(stream, "started", **label)
+                try:
+                    log = Path(job["log"])
+                    log.parent.mkdir()
+                    with log.open("xb") as output:
+                        child = subprocess.Popen(job["argv"], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                                                 stdout=output, stderr=subprocess.STDOUT, pass_fds=(lock_fd,))
+                        active[child] = (job, label)
+                except OSError as exc:
+                    failed(label, 1, str(exc))
+            elif active:
+                time.sleep(0.1)
+    finally:
+        stop_children(active)
+    return failure
+
+
+def execute(batch, jobs, args, lock_fd):
+    """Persist the exact pending plan before starting any training process."""
     with (batch / "plan.jsonl").open("x", encoding="utf-8") as stream:
         for job in jobs:
             print(json.dumps(job), file=stream)
     with (batch / "progress.jsonl").open("x", encoding="utf-8") as stream:
-        event(stream, "batch_started", total=len(jobs), git_head=git_head())
-        for index, job in enumerate(jobs, 1):
-            label = dict(index=index, total=len(jobs), job_id=job["job_id"], log=job["log"])
-            print(f"[{index}/{len(jobs)}] {job['job_id']} -> {job['log']}", flush=True)
-            event(stream, "started", **label)
-            try:
-                log = Path(job["log"])
-                log.parent.mkdir()
-                with log.open("xb") as output:
-                    child = subprocess.run(job["argv"], cwd=ROOT, stdin=subprocess.DEVNULL,
-                                           stdout=output, stderr=subprocess.STDOUT, check=True)
-                run = check_output(job)
-            except subprocess.CalledProcessError as exc:
-                code = exc.returncode if exc.returncode > 0 else 128 - exc.returncode
-                reason = f"worker return code {exc.returncode}"
-            except KeyboardInterrupt:
-                code, reason = 130, "interrupted"
-            except (OSError, ValueError, csv.Error) as exc:
-                code, reason = 1, str(exc)
-            else:
-                event(stream, "succeeded", **label, exit_code=child.returncode, run_dir=run)
-                continue
-            event(stream, "failed", **label, exit_code=code, reason=reason)
-            print(f"FAILED {job['job_id']} exit={code} log={job['log']} ({reason})", file=sys.stderr)
-            return code
+        event(stream, "batch_started", total=len(jobs), git_head=git_head(),
+              workers=args.workers, stage=args.stage)
+        try:
+            failure = schedule(stream, jobs, args.workers, args.stage, lock_fd)
+        except KeyboardInterrupt:
+            event(stream, "interrupted", exit_code=130)
+            return 130
+        if failure:
+            return failure
         event(stream, "batch_completed", total=len(jobs))
     print(f"Completed {len(jobs)}/{len(jobs)} jobs")
     return 0
 
 
-def main(argv=None):
-    args = parse_args(argv)
-    if args.execute:
-        args.output_root.mkdir(parents=True, exist_ok=True)
-        batch = Path(tempfile.mkdtemp(prefix="batch.", dir=str(args.output_root)))
-    else:
-        batch = args.output_root / "preview"
-    jobs = list(plan(args, batch))
+def dispatch(args, lock_fd=None):
+    if args.execute and args.stage == 2:
+        first = copy(args)
+        first.stage, first.seed_pair = 1, STAGES[1]
+        if pending(first, args.output_root / "preview"):
+            raise ValueError("Stage 1 is incomplete. Do not run seeds 1-4 before acceptance.")
+    jobs = pending(args, args.output_root / "preview")
     scores = sum(job["expected_scores"] for job in jobs)
     print(f"{'EXECUTE' if args.execute else 'PREVIEW'}: {len(jobs)} jobs, "
-          f"{10 * len(jobs)} checkpoints, {scores} score rows", file=sys.stderr)
+          f"{10 * len(jobs)} checkpoints, {scores} score rows, {args.workers} workers", file=sys.stderr)
     if not args.execute:
         for job in jobs:
             print(json.dumps(job))
         return 0
+    if not jobs:
+        print("No pending jobs")
+        return 0
+    ids = {job["job_id"] for job in jobs}
+    if ACCEPTED in ids:
+        raise ValueError("BENCH-001 is already accepted. Use --stage 1 to exclude it.")
+    root = args.output_root / f"stage-{args.stage}" if args.stage else args.output_root
+    root.mkdir(parents=True, exist_ok=True)
+    batch = Path(tempfile.mkdtemp(prefix="batch.", dir=str(root)))
     print(f"Batch directory: {batch}", flush=True)
-    return execute(batch, jobs)
+    selected = [job for job in plan(args, batch) if job["job_id"] in ids]
+    return execute(batch, selected, args, lock_fd)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    try:
+        if not args.execute:
+            return dispatch(args)
+        with exclusive(args.output_root) as lock_fd:
+            return dispatch(args, lock_fd)
+    except (OSError, ValueError, KeyError, TypeError, csv.Error) as exc:
+        print(f"Benchmark stopped: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     sys.exit(main())

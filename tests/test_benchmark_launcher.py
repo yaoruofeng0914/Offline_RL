@@ -1,11 +1,13 @@
 """Preview the actual grid and exercise the CLI with disposable stand-ins only."""
 
+import hashlib
 import json
 import os
 import shutil
 import subprocess
 import tempfile
 import unittest
+from collections import Counter
 from itertools import product
 from pathlib import Path
 
@@ -29,14 +31,46 @@ PAIR = ["--seed-pair", "2", "13"]
 
 # The simulated checkpoints are plain text. The launcher verifies their manifest.
 WORKER = r"""
-import hashlib, json, os, sys
+import hashlib, json, os, sys, time
 from pathlib import Path
 
-opts = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 algo = Path(__file__).stem
+if algo == "clean_baseline":
+    assert sys.argv[1] == "--train"
+    opts = dict(zip(sys.argv[2::2], sys.argv[3::2]))
+    algo = opts["--algorithm"]
+    for k in ("obs", "act", "rew", "next_obs", "rate"):
+        opts["--corruption_" + k] = "0.0"
+    opts.update({"--corruption_tag":"none", "--corruption_mode":"none", "--sample_ratio":"0.1",
+                 "--checkpoint_only":"True", "--save_model":"True", "--eval_attack":"False",
+                 "--eval_only":"False"})
+else:
+    opts = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 tag = opts["--corruption_tag"]
 print("mock", algo, tag, flush=True)
 print("mock stderr", file=sys.stderr)
+if os.environ["MOCK_FAULT"] in ("pair", "refill", "drain"):
+    assert all(os.environ[k] == "1" for k in
+               ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"))
+    folder = Path(opts["--logdir"]).parent
+    (folder / (algo + "-" + tag)).touch()
+    def wait_for(other):
+        deadline = time.monotonic() + 6
+        while not (folder / (algo + "-" + other)).exists():
+            if time.monotonic() > deadline:
+                sys.exit(99)
+            time.sleep(.01)
+    if os.environ["MOCK_FAULT"] == "pair":
+        wait_for("act" if tag == "obs" else "obs")
+    elif os.environ["MOCK_FAULT"] == "refill" and tag == "obs":
+        wait_for("rew")
+    elif os.environ["MOCK_FAULT"] == "drain":
+        if tag == "act":
+            wait_for("obs")
+            sys.exit(23)
+        if tag == "obs":
+            wait_for("act")
+            time.sleep(.6)
 fault = os.environ["MOCK_FAULT"] if tag == "act" else ""
 if fault == "exit":
     sys.exit(23)
@@ -54,6 +88,10 @@ sequence = algo in ("UDT", "RDT", "DT", "DeFog")
 epochs = range(10, 101, 10) if sequence else range(910, 1001, 10)
 params.update(num_epochs=epochs[-1], eval_final=100, eval_every=10)
 (run / "params.json").write_text(json.dumps(params))
+with (run / "progress.csv").open("w") as out:
+    print("epoch,update/gradient_step,update/loss", file=out)
+    for epoch in epochs:
+        print(epoch, epoch * 1000, "nan" if fault == "nan" else "0.1", sep=",", file=out)
 rows, index = [], []
 for i, epoch in enumerate(epochs):
     if i or fault != "missing":
@@ -95,6 +133,7 @@ class BenchmarkLauncherTest(unittest.TestCase):
             shutil.copyfile(ROOT / name, self.repo / name)
         for algo in MODULES:
             (scripts / (algo + ".py")).write_text(WORKER, encoding="utf-8")
+        (self.repo / "clean_baseline.py").write_text(WORKER, encoding="utf-8")
 
     def cli(self, *args, status=0, fault=""):
         result = subprocess.run(["bash", str(self.repo / "train.sh"), *args], cwd=self.root,
@@ -186,7 +225,7 @@ class BenchmarkLauncherTest(unittest.TestCase):
 
     def test_mock_success_and_batch_isolation(self):
         output = self.root / "temporary output"
-        args = ["--execute", *PAIR, "--algorithms", "BC", "UDT", "--envs", ENV,
+        args = ["--execute", "--workers", "1", *PAIR, "--algorithms", "BC", "UDT", "--envs", ENV,
                 "--modes", "random", "--tags", "obs", "--output-root", str(output)]
         self.cli(*args)
         self.cli(*args, "--training-eval")
@@ -210,7 +249,7 @@ class BenchmarkLauncherTest(unittest.TestCase):
                             ("hash", 1), ("swapped", 1), ("scores", 1)):
             with self.subTest(fault=fault):
                 output = self.root / fault
-                result = self.cli("--execute", *PAIR, *SMALL, "--output-root", str(output),
+                result = self.cli("--execute", "--workers", "1", *PAIR, *SMALL, "--output-root", str(output),
                                   fault=fault, status=code)
                 batch, = output.iterdir()
                 jobs = records(batch / "plan.jsonl")
@@ -223,6 +262,109 @@ class BenchmarkLauncherTest(unittest.TestCase):
                 self.assertIn(jobs[1]["log"], result.stderr)
                 self.assertFalse(Path(jobs[2]["log"]).parent.exists())
                 self.assertNotIn("Completed", result.stdout)
+
+    def test_formal_manifests(self):
+        before = set(self.root.rglob("*"))
+        first = self.preview("--stage", "1")
+        later = self.preview("--stage", "2")
+        for jobs, seeds, digest in ((first, [0], "f79d1ebc8e5f63c6"), (later, [1, 2, 3, 4], "88cfb9312e0fdac8")):
+            names = sorted(j["job_id"] for j in jobs)
+            self.assertEqual(hashlib.sha256(("\n".join(names) + "\n").encode()).hexdigest()[:16], digest)
+            self.assertEqual(len(names), len(set(names)))
+            self.assertEqual({(j["train_seed"], j["corruption_seed"]) for j in jobs}, {(s, 1000+s) for s in seeds})
+            self.assertTrue(all(j["expected_scores"] == 0 for j in jobs))
+        counts = Counter(j["algorithm"] for j in first)
+        self.assertEqual(counts, {a: 62 if a == "DT" else 63 for a in MODULES if a != "UDT"})
+        self.assertEqual(Counter(j["algorithm"] for j in later), {a: 252 for a in counts})
+        for extra in (PAIR, ["--workers", "1"], ["--workers", "4"], ["--training-eval"], SMALL):
+            self.cli("--stage", "1", "--execute", *extra, status=2)
+        self.assertEqual(before, set(self.root.rglob("*")))
+
+    def test_eight_baselines_share_two_slots(self):
+        output = self.root / "work"
+        self.cli("--execute", *PAIR, "--algorithms", *(a for a in MODULES if a != "UDT"),
+                 "--envs", ENV, "--modes", "random", "--tags", "obs", "act",
+                 "--output-root", str(output), fault="pair")
+        batch, = output.iterdir()
+        events = records(batch / "progress.jsonl")
+        self.assertEqual(events[0]["workers"], 2)
+        active, done = set(), set()
+        for e in events[1:-1]:
+            if e["status"] == "started":
+                active.add(e["job_id"])
+                self.assertLessEqual(len(active), 2)
+            else:
+                self.assertEqual(e["status"], "succeeded")
+                active.remove(e["job_id"])
+                done.add(e["job_id"])
+        self.assertEqual(len(done), 16)
+        self.assertFalse(active)
+        self.assertEqual(events[-1]["status"], "batch_completed")
+
+    def test_refill_and_failure_drain(self):
+        for mode, code in (("refill", 0), ("drain", 23)):
+            out = self.root / mode
+            self.cli("--execute", *PAIR, *SMALL, "--output-root", str(out), fault=mode, status=code)
+            batch, = out.iterdir()
+            events = records(batch / "progress.jsonl")
+            self.assertEqual([e["status"] for e in events[:3]], ["batch_started", "started", "started"])
+            if code:
+                self.assertEqual([e["status"] for e in events[3:]], ["failed", "succeeded"])
+                self.assertEqual(events[3]["exit_code"], 23)
+                self.assertFalse((batch / "BC-rew").exists())
+            else:
+                self.assertEqual((events[3]["status"], events[3]["index"]), ("succeeded", 2))
+                self.assertEqual(events[4]["index"], 3)
+                self.assertEqual(events[-1]["status"], "batch_completed")
+
+    def test_stage_restart_and_gate(self):
+        # Exercise a reduced grid in the disposable launcher. All its policies are text fixtures.
+        script = self.repo / "train_benchmark.py"
+        source = script.read_text()
+        source = source.replace('if __name__ == "__main__":',
+                                f'BASELINES=("DT",)\nENVS=("{ENV}",)\nMODES=("random",)\n'
+                                'if __name__ == "__main__":')
+        script.write_text(source)
+        out = self.root / "stages"
+        cmd = ["--execute", "--output-root", str(out), "--stage"]
+        self.cli(*cmd, "2", status=1)
+        self.assertFalse((out / "stage-2").exists())
+        self.cli(*cmd, "1", fault="nan", status=1)
+        first, = (out / "stage-1").iterdir()
+        events = records(first / "progress.jsonl")
+        self.assertTrue(any(r["status"] == "failed" and "loss" in r["reason"] for r in events))
+        done = {r["job_id"] for r in events if r["status"] == "succeeded"}
+        self.assertTrue(done)
+        self.cli(*cmd, "2", status=1)
+        self.cli(*cmd, "1")
+        second, = set((out / "stage-1").iterdir()) - {first}
+        pending = {j["job_id"] for j in records(second / "plan.jsonl")}
+        self.assertFalse(done & pending)
+        self.assertEqual(len(done | pending), 3)
+        self.assertIn("No pending jobs", self.cli(*cmd, "1").stdout)
+        self.cli(*cmd, "2")
+        follow, = (out / "stage-2").iterdir()
+        self.assertEqual(len(records(follow / "plan.jsonl")), 16)
+        next(second.rglob("policy_100.pth")).write_text("corrupted")
+        self.assertIn("hash mismatch", self.cli(*cmd, "1", status=1).stderr)
+        self.assertIn("hash mismatch", self.cli(*cmd, "2", status=1).stderr)
+
+    def test_exclusion_and_output_lock(self):
+        import fcntl
+
+        out = self.root / "locked"
+        out.mkdir()
+        cmd = ["--execute", "--output-root", str(out)]
+        result = self.cli(*cmd, "--seed-pair", "0", "1000", "--algorithms", "DT",
+                          "--envs", ENV, "--modes", "random", "--tags", "obs", status=1)
+        self.assertIn("BENCH-001", result.stderr)
+        fd = os.open(out, os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            self.assertIn("Another benchmark", self.cli(*cmd, *PAIR, *SMALL, status=1).stderr)
+        finally:
+            os.close(fd)
+        self.assertFalse(list(out.iterdir()))
 
 
 if __name__ == "__main__":
