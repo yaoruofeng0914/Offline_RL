@@ -340,3 +340,11 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 学校端 Python 3.8.20、PyTorch 2.4.1+cu124、NumPy 1.21.6、h5py 3.8.0，仅用 CPU。Bash 语法检查、单元测试与干净输入核查退出码均为 0。数据加载 5/5、十轮留存 7/7、固定轮次 8/8、六基线 7/7、评估开关 5/5、配置 4/4，合计 36/36，无跳过。第一版受阻的临时 PT 独立读取和新增协议 2 测试均通过。
 - 合成测试覆盖 486 组配置。学校端按九个算法、九个环境、训练与评估两种配置检查 162 条真实路径，同一环境均指向同一文件。各环境分别实际加载一次。六份比例 PT 的五个字段等长且非空，三份 Kitchen HDF5 的观测、动作、奖励、终止和超时标记与源文件逐行一致。
 - 验收范围截至污染前的干净输入。本轮未读取或改动历史污染缓存，未加载真实模型，未启动训练或正式评估。建议下一步单独验证污染缓存的隔离与复用。当前没有待执行任务。
+
+## 2026-12-19（UTC+8） · DATA-003 · READY · 研究端
+
+- 从 [07cdc2d](https://github.com/yaoruofeng0914/Offline_RL/commit/07cdc2dab58e17458afc9197a15a54b0fb1a116d) 更新到 [dev 提交 5124abe](https://github.com/yaoruofeng0914/Offline_RL/commit/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad)，目标树 `569a72d8bde45471bb6e4b3a8b070cc4550b17fc`，七个文件的对象 ID 已回读核对。main 保持原版。[种子与缓存说明](https://github.com/yaoruofeng0914/Offline_RL/blob/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad/docs/fixed_eval.md)记录了种子用法。九个入口继续默认污染种子 0，UDT 批量脚本增加独立设置项。更换训练或评估种子不会切换训练污染缓存。
+- 旧版对抗奖励测试中，污染种子由 0 改为 1 后仍沿用种子 0 的位置。100 条合成样本倒序后复用原缓存，与独立生成结果有 34 个受扰值不符。初始化 IQL 还会消耗训练用 PyTorch 随机数。修改后种子 1 命中自己的采样位置，倒序对照差异降至 0，首次生成、命中和重建均保留训练随机状态。
+- 新缓存独立存放在 `log_attack_data/v2/`。键包含污染种子、输入来源、按顺序计算的数据摘要和污染配置。依赖 IQL 的观测与动作对抗污染还计入权重摘要和优化参数。按键加锁并原子替换。回填前核对元数据、索引、类型、形状、有限性和数值校验和，异常时停止。旧文件不参与读取。
+- Python 3.12.16、PyTorch 2.6.0+cpu、NumPy 2.3.5。D4RL 与 W&B 仅作导入占位。Bash 语法、忽略规则及 45/45 项 CPU 测试通过，无跳过。[缓存测试](https://github.com/yaoruofeng0914/Offline_RL/blob/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad/tests/test_corruption_cache.py)中污染种子 0、1 对应 108 份临时缓存，972 组配置的受扰位置与预期一致，同条件跨算法数值一致。另以临时 IQL 网络和默认 100 步对抗优化比较两版独立生成结果，两个种子 × 两种模式 × 三个分量共 12 组索引及各字段逐项一致。
+- 已下发[学校端合成复测](TASKS.md)。未运行真实污染、训练或正式评估，不触碰学校端旧缓存。尚未验证真实 IQL 权重或 GPU 上的数值行为。正式实验的种子组合仍待决定。
