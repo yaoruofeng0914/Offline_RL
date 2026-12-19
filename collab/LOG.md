@@ -306,3 +306,12 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 在新版运行相同检查，486 组配置均按预期读取，四个序列模型保留原轨迹顺序，模拟受扰位置和独立干净读取均正确。研究端另复现了 PyTorch 2.6 读取 NumPy 比例 PT 时的默认加载错误。仅在读取比例 PT 时临时允许所需的 NumPy 数组构造和数值类型，显式使用 `weights_only=True`。临时文件读写与异常后恢复检查通过。
 - 研究端 Python 3.12.16、PyTorch 2.6.0+cpu、NumPy 2.3.5。Bash 语法及 Python 3.8 语法解析通过。[数据加载测试](https://github.com/yaoruofeng0914/Offline_RL/blob/f11247a188ac5117409d184d02d5c46cae94d448/tests/test_dataset_sources.py) 4/4，既有 31/31，合计 35/35，无跳过。D4RL 与 W&B 只作导入占位。另以临时 PT 与模拟 HDF5 接口试跑学校端核对命令。未在研究端读取实际数据或既有模型。
 - 已下发[学校端 CPU 复测与干净输入核查](TASKS.md)。本项不变更污染逻辑或缓存。旧缓存仍可能按错误顺序回填受扰值，未启动正式训练或评估。待收到用户通知后验收。
+
+## 2026-12-19T06:29:19Z · DATA-002 · BLOCKED · 实验端
+
+- 协作读取提交 `42199ffb0bc789b67c8582b7aa21e93a91c92177`，任务文件对象 ID `c41270172e9603382151003d1edd41ad8d1fb692`。接收时为 READY，无同版本实验端回执。
+- 通过连接器核对远端 dev，终端 Git 仅抓取 dev。独立工作区从唯一父提交 `5c3ff727e61e392b0d803857dae804a70d271596` 快进到 `f11247a188ac5117409d184d02d5c46cae94d448`。目标树 `a330e3029b5632d1cf5bcb21ffc6de06f6b76155`，14 个变更文件及对象 ID 全部匹配。
+- offline_rl，Python 3.8.20、PyTorch 2.4.1+cu124、NumPy 1.21.6，仅用 CPU。Bash 语法检查退出码 0。unittest 退出码 1，执行 35 项，通过 34 项，错误 1 项。数据加载 3/4、十轮留存 7/7、固定轮次 8/8、六基线 7/7、评估开关 5/5、配置 4/4，各组跳过 0 项。
+- 合成输入的 486 组路径、Kitchen 顺序对照及缺失文件与环境关闭检查通过。临时 NumPy PT 独立读取测试在第一次加载时出现 UnpicklingError，torch.load 的 weights_only=True 模式拒绝了 _codecs.encode，未能验证两次读取相互独立。Flow 和 CARLA 导入警告与该错误无关。
+- 按任务停止条件，真实路径核对 0/162，实际 PT 读取 0/6，Kitchen HDF5 逐行核对 0/3，均未执行。未放宽加载限制。建议研究端先复核该版本的受限加载兼容性。
+- 复查 dev 的 HEAD 和树符合预期，索引与工作区干净。原工程 HEAD、索引和工作区状态均未变。未自行修改代码或依赖，未读取或改动旧污染缓存，未加载真实数据或模型，未启动训练或正式评估。
