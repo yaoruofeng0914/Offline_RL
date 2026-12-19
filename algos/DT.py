@@ -277,17 +277,18 @@ def train(config: TrainConfig, logger: Logger):
         lambda steps: min((steps + 1) / config.warmup_steps, 1),
     )
 
-    if config.eval_attack:
-                state_std, act_std, rew_std, rew_min = func.get_state_std(config)
-                eval_attacker = Evaluation_Attacker(
-                    config, config.env, config.corruption_agent, config.eval_attack_eps,
-                    config.state_dim, config.action_dim, state_std, act_std, rew_std, rew_min, config.eval_attack_mode,
-                    MODEL_PATH[config.corruption_agent],
-                )
-                print("eval_attack: True")
+    # NSAOP constructs its own attacker during rollout. Avoid loading an unused IQL policy.
+    if config.eval_attack and config.test_attack_mode != "nsaop":
+        state_std, act_std, rew_std, rew_min = func.get_state_std(config)
+        eval_attacker = Evaluation_Attacker(
+            config, config.env, config.corruption_agent, config.eval_attack_eps,
+            config.state_dim, config.action_dim, state_std, act_std, rew_std, rew_min, config.eval_attack_mode,
+            MODEL_PATH[config.corruption_agent],
+        )
+        print("eval_attack: True")
     else:
         eval_attacker = None
-        print("eval_attack: False")
+        print("eval_attack: NSAOP" if config.eval_attack else "eval_attack: False")
 
     if config.debug_eval:
         model.eval()
@@ -346,8 +347,6 @@ def train(config: TrainConfig, logger: Logger):
 
         # validation in the env for the actual online performance
         if epoch % config.eval_every == 0 and epoch > (config.num_epochs - config.eval_final):
-            if config.test_attack_mode == "nsaop":
-                eval_attacker = None
             model.eval()
             eval_log = score_history.training_eval(
                 config, logger, epoch, dt_func.eval_fn, env, model, eval_attacker,

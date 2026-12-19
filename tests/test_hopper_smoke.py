@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -45,6 +46,51 @@ class HopperSmokeTest(unittest.TestCase):
         prepare.assert_not_called()
         self.assertEqual(tuple(line.split()[0] for line in out.getvalue().splitlines()),
                          ("UDT", "RDT", "DT", "DeFog", "BC", "RBC", "CQL", "RIQL", "UWMSG"))
+
+    def test_adversarial_preview_separates_generation(self):
+        out = io.StringIO()
+        with patch.object(smoke, "prepare") as prepare, patch.object(smoke, "run") as run, redirect_stdout(out):
+            smoke.main(["--adversarial"])
+        run.assert_not_called()
+        prepare.assert_not_called()
+        lines = out.getvalue().splitlines()
+        self.assertEqual([line.split()[0] for line in lines], ["IQL-cache", *smoke.benchmark.ALGORITHMS])
+        for line in lines[1:]:
+            self.assertIn("--corruption_mode adversarial", line)
+            self.assertIn("--seed 2 --corruption_seed 13", line)
+            self.assertIn("train009", line)
+
+    def test_mask_and_perturbation_guards(self):
+        obs = np.arange(192, dtype=np.float32).reshape(64, 3)
+        clean = dict(observations=obs, actions=np.zeros((64, 2)))
+        indices = np.flatnonzero(np.random.RandomState(13).random(64) < 0.3)
+        data = {key: value.copy() for key, value in clean.items()}
+        data["observations"][indices] += 0.1
+        smoke.validate_observations(clean, data, indices)
+        with self.assertRaisesRegex(ValueError, "mask"):
+            smoke.validate_observations(clean, data, indices[::-1])
+        for bad in (0, 1000, np.inf):
+            data["observations"][indices] = obs[indices] + bad
+            with self.assertRaises(ValueError):
+                smoke.validate_observations(clean, data, indices)
+        data["observations"][indices] = obs[indices] + 0.1
+        data["actions"][0] += 1
+        with self.assertRaisesRegex(ValueError, "outside"):
+            smoke.validate_observations(clean, data, indices)
+
+    def test_missing_critic_stops_before_cache(self):
+        from algos import UDT
+        from utils import attack
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subset(root)
+            batch = smoke.prepare(root, root / "results")
+            cfg = smoke.config_for(next(smoke.jobs(batch, True)), UDT)
+            cfg.device = "cpu"
+            with patch.dict(attack.MODEL_PATH, IQL=str(root / "missing")), self.assertRaises(FileNotFoundError):
+                smoke.prepare_attack(cfg)
+            self.assertFalse(list(batch.rglob("*.npz")))
 
     def test_no_gpu_no_fallback(self):
         with patch.object(torch.cuda, "is_available", return_value=False), self.assertRaises(RuntimeError):
@@ -97,8 +143,26 @@ class HopperSmokeTest(unittest.TestCase):
                 smoke.run(root)
             self.assertEqual(spawn.call_count, 2)
 
-    @patch.dict(os.environ, LOG_FORMAT="log,csv")
     def test_nine_small_cpu_runs(self):
+        self.run_learners(False)
+
+    def test_iql_and_nine_cache_hits(self):
+        from algos import DT, IQL
+        from utils import attack
+
+        with tempfile.TemporaryDirectory() as tmp:
+            model = Path(tmp) / smoke.ENV / "3000.pt"
+            model.parent.mkdir()
+            with torch.random.fork_rng(devices=[]):
+                torch.random.default_generator.manual_seed(41)
+                torch.save({"qf": IQL.TwinQ(3, 2).state_dict()}, model)
+            # The sequence loaders import the same attack module under a second name.
+            with patch.dict(attack.MODEL_PATH, IQL=tmp), patch.dict(sys.modules["attack"].MODEL_PATH, IQL=tmp), \
+                    patch.object(DT, "Evaluation_Attacker", side_effect=AssertionError("Unused actor under NSAOP")):
+                self.run_learners(True)
+
+    @patch.dict(os.environ, LOG_FORMAT="log,csv")
+    def run_learners(self, adversarial):
         with tempfile.TemporaryDirectory() as temp, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             root = Path(temp)
             source = subset(root)
@@ -106,7 +170,7 @@ class HopperSmokeTest(unittest.TestCase):
             batch = smoke.prepare(root, root / "results")
             self.assertTrue((batch / "input" / smoke.SUBSET).samefile(source))
             reports = []
-            for job in smoke.jobs(batch):
+            for job in smoke.jobs(batch, adversarial):
                 module = smoke.importlib.import_module("algos." + job["algorithm"])
                 cfg = smoke.config_for(job, module)
                 self.assertEqual((cfg.update_steps, cfg.device, cfg.eval_attack, cfg.test_attack_mode),
@@ -116,10 +180,18 @@ class HopperSmokeTest(unittest.TestCase):
                 cfg.seq_len, cfg.episode_len, cfg.embedding_dim = 2, 32, 16
                 cfg.num_heads = cfg.num_layers = 1
                 cfg.hidden_dim, cfg.n_hidden = 16, 2
+                if job.get("prepare_attack"):
+                    attack = smoke.prepare_attack(cfg)
+                    self.assertEqual((attack["cache"], attack["attack_steps"]), ("created", 1000))
+                    continue
                 with patch.object(module.gym, "make", side_effect=lambda name: TinyEnv()), \
                         patch.object(module.d4rl, "qlearning_dataset", transitions, create=True):
                     reports.append(smoke.exercise(job, module, cfg))
-            self.assertEqual([r["cache"] for r in reports], ["created"] + ["hit"] * 8)
+            self.assertEqual([r["cache"] for r in reports], ["hit"] * 9 if adversarial else ["created"] + ["hit"] * 8)
+            if adversarial:
+                self.assertEqual(attack["key"], reports[0]["key"])
+                self.assertEqual(attack["corrupted_rows"], reports[0]["corrupted_rows"])
+                self.assertEqual([r["model_optimizer_steps"] for r in reports], [10] * 6 + [30] * 3)
             self.assertEqual(len({(r["key"], r["corrupted_rows"]) for r in reports}), 1)
             self.assertEqual(sum(r["scores"] for r in reports), 130)
             self.assertEqual(source.read_bytes(), before)
