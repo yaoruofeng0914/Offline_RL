@@ -349,7 +349,7 @@ def train(config: TrainConfig, logger: Logger):
                 eval_attacker = None
             model.eval()
             eval_log = score_history.training_eval(
-                config, logger, epoch, dt_func.eval_fn, env, model,
+                config, logger, epoch, dt_func.eval_fn, env, model, eval_attacker,
             )
             model.train()
             logger.record("epoch", epoch)
