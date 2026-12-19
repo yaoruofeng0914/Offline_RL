@@ -597,3 +597,11 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - 学校端在 offline_rl 环境使用 CPU，Python 3.8.20、PyTorch 2.4.1+cu124、NumPy 1.21.6。专项 6/6，完整回归含专项 76/76，均退出 0、无跳过。Flow 和 CARLA 导入警告未影响此次结果。研究端核对 43 个本地代码、脚本与测试文件同远端版本一致，独立复跑专项 6/6 通过，退出 0，无跳过。
 - 策略及 Q 网络关闭正交初始化时只对输出层权重应用增益 0.01 的 Xavier 均匀初始化，隐藏层和偏置保持构造值。默认路径的逐层参数与随机状态、参数解析、单动作和多动作前向、双 Q 最小值、梯度有限性与跨初始化方式严格加载均通过。专项未进行优化器更新。
 - 本轮未启动正式训练、独立评估或 GPU 作业，未验证真实数据和训练表现。未下发新任务。
+
+## 2026-12-19（UTC+8） · TRAIN-008 · READY · 研究端
+
+- [TRAIN-007 已验收](https://github.com/yaoruofeng0914/Offline_RL/blob/f9d2159d414a4f17df3e7e7a7e92c0e6d7b66802/collab/TASKS.md)。按用户同意的范围下发[单卡小测试](TASKS.md)，仅限九个算法在 `hopper-medium-replay-v2` 既有 10% 子集上各做 10 次更新，串行执行。调试参数为随机观测污染、概率 0.3、训练种子 2、污染种子 13。正式 benchmark 尚未启动。
+- 代码从 [44bd211](https://github.com/yaoruofeng0914/Offline_RL/commit/44bd21129fcb3c9d59e7ffcf071b4605f935c35d) 更新至 [dev dd2f8a2](https://github.com/yaoruofeng0914/Offline_RL/commit/dd2f8a2eb58deb9acdd5452ca510e1dc20aaa049)，目标树 `34c4b98d1686ee58acd8282f8eba18a477792757`。新增 smoke_hopper.py 和 tests/test_hopper_smoke.py。研究端首次运行合成用例时，DeFog 初始化掩码因 NumPy 2 缺少 np.bool8 失败。utils/drop_fn.py 仅将该类型换成等价的 np.bool_。用原用例复测并核对固定随机数下的掩码。未改变采样规则或算法参数。
+- 研究端 Python 3.12.16、PyTorch 2.6.0 CPU、NumPy 2.3.5。专项 7/7、完整回归含专项 83/83，均退出 0，无跳过。Python 3.8 语法及差异检查通过。默认预览九项，无输出目录。合成子集 128 行、单步模拟环境、小网络与模拟 D4RL 转换，运行九个实际训练循环。首项创建缓存，其余八项命中同一键，污染行数一致，源文件不变。十轮损失与梯度检查、90 份编号模型严格回读、130 条分数核对通过。
+- 异常测试覆盖缺失输入、非有限损失、超时和同数量不同缓存键。另在无 GPU 环境启动隔离子进程，首项设备检查即停，无模型或缓存生成，未进入第二项。已回读 dev 唯一父提交、树和三个文件对象，main 保持原版。
+- 尚未在学校端运行。待回传真实数据读取、单卡 CUDA 梯度、显存、含随训评估与回读的耗时及文件完整性。只同步脱敏摘要，不上传调试产物，不将短测分数用于正式比较。
