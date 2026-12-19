@@ -27,11 +27,10 @@ SEEDS=(
 )
 
 LOG_DIR="full_logs_rdt"          # 1. 改为 RDT 日志目录
-mkdir -p "$LOG_DIR"
+mkdir -p "$LOG_DIR" || exit 1
 
 MAX_PARALLEL=3
-current_batch=0
-completed_jobs=0
+source "$(dirname -- "${BASH_SOURCE[0]}")/utils/training_batch.sh" || exit 1
 
 total_jobs=$(( ${#ENVS[@]} * ${#MODES[@]} * ${#TAGS[@]} * ${#SEEDS[@]} ))
 
@@ -43,17 +42,6 @@ if [ "$total_jobs" -eq 0 ]; then
     echo "没有需要运行的任务，请检查数组配置。"
     exit 0
 fi
-
-draw_progress_bar() {
-    local _progress=$1
-    local _total=$2
-    local _percent=$(( ${_progress} * 100 / ${_total} ))
-    local _filled=$(( ${_progress} * 40 / ${_total} ))
-    local _empty=$(( 40 - ${_filled} ))
-    local _bar=$(printf "%${_filled}s" | tr ' ' '█')
-    local _space=$(printf "%${_empty}s" | tr ' ' ' ')
-    printf "\r[${_bar}${_space}] ${_percent}%% (${_progress}/${_total}) 正在运行中..."
-}
 
 draw_progress_bar $completed_jobs $total_jobs
 
@@ -77,13 +65,10 @@ for ENV in "${ENVS[@]}"; do
                     --save_model True \
                     > "$LOG_FILE" 2>&1 &
 
-                let current_batch++
-
-                if [ "$current_batch" -ge "$MAX_PARALLEL" ]; then
-                    wait
-                    completed_jobs=$((completed_jobs + current_batch))
-                    current_batch=0
-                    draw_progress_bar $completed_jobs $total_jobs
+                record_training_job "$!" "$LOG_FILE" \
+                    "algo=RDT env=$ENV mode=$MODE tag=$TAG seed=$SEED"
+                if (( ${#batch_pids[@]} >= MAX_PARALLEL )); then
+                    wait_for_training_batch "$total_jobs" || exit $?
                     sleep 2
                 fi
 
@@ -92,12 +77,7 @@ for ENV in "${ENVS[@]}"; do
     done
 done
 
-# 3. 已修复此处原本多余的 -e 语法错误
-if [ "$current_batch" -gt 0 ]; then
-    wait
-    completed_jobs=$((completed_jobs + current_batch))
-    draw_progress_bar $completed_jobs $total_jobs
-fi
+wait_for_training_batch "$total_jobs" || exit $?
 
 echo -e "\n\n$total_jobs 项训练任务已全部执行完毕！"
 
