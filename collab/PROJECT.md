@@ -14,9 +14,9 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | TRAIN-002 已修复 DT 训练期周期评估漏传普通攻击器的问题。研究端 CPU 测试通过，学校端专项 1/1 和完整 CPU 回归 46/46 均通过，无跳过 |
+| 当前阶段 | TRAIN-002 已验收。DT 训练期周期评估已正确传入普通攻击器。研究端与学校端 CPU 回归均为 46/46 通过，当前无待执行任务 |
 | 最近任务 | [TRAIN-002 · DT 周期评估修复与四模式复测](TASKS.md) |
-| 当前状态 | `REPORTED` |
+| 当前状态 | `VERIFIED` |
 | 最近完成 | [dev 8165ea4](https://github.com/yaoruofeng0914/Offline_RL/commit/8165ea4f2362fea2cdcc2875803a3103c914d6a5) 在 DT 周期评估调用中补传 eval_attacker，并加入[周期评估回归测试](https://github.com/yaoruofeng0914/Offline_RL/blob/8165ea4f2362fea2cdcc2875803a3103c914d6a5/tests/test_dt_periodic_eval.py)。旧版仅 DT 的普通随机、对抗两组失败。新版 DT 和 RDT 各四种模式均通过。RDT、训练污染、种子、独立固定评估及保存逻辑未改 |
 | 已验证的协作方式 | 双方按需通过 GitHub 连接器读取指定提交、写入协作分支并回读。实验端 Codex 已恢复终端命令执行能力 |
 | 终端 Git | 学校端在 EVAL-001 中获准后通过终端 Git 抓取 dev 并快进独立工作区。协作文档通过 GitHub 连接器同步 |
@@ -25,10 +25,10 @@
 | 本地存储 | 学校端报告可用约 507.27 GiB。按每对训练与污染种子 486 次训练、4,860 份编号检查点估算，1、3、5 对种子约需 43.25、121.25–121.75、199.25–200.25 GiB。历史文件估算仅供规划，开跑前复核配额、实际单次产物与余量 |
 | 实验资源 | 指定一台 Ubuntu 主机，一张 RTX 3090（24 GiB）。`offline_rl` 环境为 Python 3.8.20、PyTorch 2.4.1+cu124。原生 SSH 与获批的 Codex 命令均通过基础 CUDA 运算检查 |
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
-| 验证范围 | 研究端合成 CPU 测试 46/46 通过。周期评估测试覆盖奖励分量，检查两轮、两个目标回报及训练和污染种子。未验证真实环境分数。DATA-003 已通过 972 组合成配置。训练与污染种子独立，固定评估再传 eval_seed |
+| 验证范围 | TRAIN-002 学校端专项 1/1 通过，涵盖 DT 与 RDT 的 clean、random、adversarial、drift 共 8 个子用例。合成奖励分量的 32 条记录通过断言。DATA-003 已通过 972 组合成配置，训练和污染种子独立。训练命令省略 eval_seed，固定评估再指定 |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 研究端核验 TRAIN-002 的四模式对照与回归结果。待验收后再逐项处理失败退出状态、十份模型与分数完整性、九算法批量入口和 CQL 可选初始化 |
-| 当前边界 | 本次仅允许学校端在独立开发区同步指定代码并运行合成 CPU 小测试。暂不启动正式训练或评估。保留全部十个检查点及对应分数。正式种子组合、并发数和计分方式待定 |
+| 下一步 | 建议 TRAIN-003 先处理九个算法在训练异常时仍可能正常退出的问题。用模拟异常检查错误日志和非零退出码，并核对正常流程。后续再逐项检查批处理、十份模型与分数完整性和 CQL 可选初始化。尚未下发新任务 |
+| 当前边界 | 仅用 CPU 合成数据复测，未核验真实环境或 GPU 表现，未启动正式训练或评估。保留全部十个检查点及对应分数。正式种子组合、并发数和计分方式待定 |
 
 ## 协作方式
 
@@ -58,3 +58,4 @@
 - 2026-12-19 完成 DATA-002 第二版验收。[学校端回执 621414f](https://github.com/yaoruofeng0914/Offline_RL/commit/621414f2f34727fb26b40a922399f32ce2359a05)与 [dev 07cdc2d](https://github.com/yaoruofeng0914/Offline_RL/commit/07cdc2dab58e17458afc9197a15a54b0fb1a116d) 一致。学校端 36 项测试、162 次路径核对和九个环境的干净数据读取全部通过。
 - 2026-12-19 完成 DATA-003 验收。[学校端回执 3aba5e2](https://github.com/yaoruofeng0914/Offline_RL/commit/3aba5e26d069528170677b56a1bb45596246d775)与 [dev 5124abe](https://github.com/yaoruofeng0914/Offline_RL/commit/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad) 一致。45 项 CPU 测试全部通过，972 组合成配置验证了污染种子控制和跨算法缓存复用。
 - 2026-12-19 完成 TRAIN-001 只读核查验收。[学校端回执 7ab8562](https://github.com/yaoruofeng0914/Offline_RL/commit/7ab856215487d010db09696477feeb8fb31fcb58)覆盖九个算法、486 组训练配置及 1、3、5 对种子的存储预算。问题待逐项修复。[dev 5124abe](https://github.com/yaoruofeng0914/Offline_RL/commit/5124abe7e3ee2be484b87bfad0d502dbe1cac4ad) 未变。
+- 2026-12-19 完成 TRAIN-002 验收。[学校端回执 82a4d6c](https://github.com/yaoruofeng0914/Offline_RL/commit/82a4d6cc8712d5c4a6e6a040bc8f978005fd32fc)与 [dev 8165ea4](https://github.com/yaoruofeng0914/Offline_RL/commit/8165ea4f2362fea2cdcc2875803a3103c914d6a5) 一致。DT 与 RDT 四模式对照通过，学校端完整 CPU 回归 46/46 通过，无跳过。

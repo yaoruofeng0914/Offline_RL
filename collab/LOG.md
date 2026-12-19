@@ -463,3 +463,11 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - offline_rl，Python 3.8.20、PyTorch 2.4.1+cu124、NumPy 1.21.6，仅用 CPU。先跑专项，退出码 0，1/1 通过，跳过 0。再跑含专项的全套，退出码 0，46/46 通过，跳过 0。其余七组为缓存 8、数据加载 5、十轮留存 7、固定评估 8、六基线 7、攻击开关 5、UDT 配置 5。Flow 与 CARLA 缺失提示未影响本轮测试。
 - DT、RDT 各四种模式，共 8 个子用例。训练种子 2、污染种子 13，每组 10 次合成梯度更新，在第 5、10 轮核对两个目标回报，共 32 条临时记录。原始回报均为 1。关闭和漂移均不传外部攻击器，分别记录 clean 1 和 drift 0.85。随机和对抗均传入对应攻击器，分别记录 random 1.5 和 adversarial −2。DT 与 RDT 的断言全部通过。
 - 复测后 dev 的 HEAD、树匹配，工作区与索引干净。原工程未操作，main 指针未变。专项仅覆盖合成奖励分量，未核验真实环境表现。未使用 GPU、真实样本、已有模型或历史缓存，未启动正式训练或评估。请研究端验收。
+
+## 2026-12-19（UTC+8） · TRAIN-002 · VERIFIED · 研究端
+
+- [学校端回执 82a4d6c](https://github.com/yaoruofeng0914/Offline_RL/commit/82a4d6cc8712d5c4a6e6a040bc8f978005fd32fc)以 `5baa4b561505e666c29af91b9a936f00968bac10` 为唯一父提交。[原任务与验收要求](https://github.com/yaoruofeng0914/Offline_RL/blob/5baa4b561505e666c29af91b9a936f00968bac10/collab/TASKS.md)的文件对象 `cc53bf59a38f1f3df062c6813e8948d97e05ac72` 与协作约定均未变。学校端只更新项目进展并追加日志。
+- 已核对 [dev 8165ea4](https://github.com/yaoruofeng0914/Offline_RL/commit/8165ea4f2362fea2cdcc2875803a3103c914d6a5) 的父提交、代码树与两项文件对象。algos/DT.py 周期调用补传 eval_attacker，另新增 tests/test_dt_periodic_eval.py。main 保持原版。
+- 学校端 CPU 专项 1/1 通过，完整回归含专项共 46/46 通过，两次退出码均为 0，无跳过。DT 与 RDT 各四种模式共 8 个子用例。第 5、10 轮分别核对两个目标回报，共 32 条临时记录。训练种子 2、污染种子 13 均为调试值。
+- 随机和对抗模式均传入对应攻击器，关闭与漂移模式均未传入外部攻击器。合成奖励的原始回报为 1，clean、random、adversarial、drift 分别为 1、1.5、−2、0.85，与预期一致。上述数值仅用于回归断言，不计入 benchmark。
+- 学校端报告独立开发区干净，原工程未改动。专项只覆盖合成奖励分量，未核验真实环境、已有权重或 GPU 表现，未启动正式训练或评估。任务结束，无新任务下发。
