@@ -29,6 +29,12 @@ def uses_critic(mode, tag):
     return mode == "adversarial" and tag in ("obs", "act")
 
 
+def limit_updates(job):
+    episodes = "--n_episodes" if job["algorithm"] in benchmark.SEQUENCE else "--eval_episodes"
+    job["argv"].extend(["--num_epochs", "10", "--num_updates_on_epoch", "1",
+                        "--eval_every", "1", "--eval_final", "10", episodes, "1"])
+
+
 def jobs(batch, adversarial=False, action_reward=False):
     if adversarial and action_reward:
         raise ValueError("Choose only one diagnostic")
@@ -38,9 +44,7 @@ def jobs(batch, adversarial=False, action_reward=False):
         args = benchmark.parse_args(["--envs", ENV, "--modes", mode, "--tags", tag,
                                      "--seed-pair", "2", "13", "--dataset-path", str(batch / "input")])
         for job in benchmark.plan(args, batch):
-            episodes = "--n_episodes" if job["algorithm"] in benchmark.SEQUENCE else "--eval_episodes"
-            job["argv"].extend(["--num_epochs", "10", "--num_updates_on_epoch", "1",
-                                "--eval_every", "1", "--eval_final", "10", episodes, "1"])
+            limit_updates(job)
             if (action_reward or adversarial) and job["algorithm"] == "UDT":
                 # Use the first learner's data settings in a separate worker.
                 label = f"{mode}-{tag}-cache" if action_reward else "IQL-cache"
@@ -60,7 +64,7 @@ def prepare(root, output):
     return batch
 
 
-def config_for(job, module):
+def config_for(job, module, *, env=ENV, ratio=0.1):
     import pyrallis
 
     cfg = pyrallis.parse(config_class=module.TrainConfig, args=job["argv"][3:])
@@ -69,7 +73,7 @@ def config_for(job, module):
     magnitudes = {"obs": 0., "act": 0., "rew": 0.}
     magnitudes[tag] = 30. if (mode, tag) == ("random", "rew") else 1.
     if ((cfg.num_epochs, cfg.num_updates_on_epoch, cfg.eval_every, cfg.eval_final, episodes)
-            != (10, 1, 1, 10, 1) or cfg.device != "cuda" or cfg.env != ENV or cfg.sample_ratio != 0.1
+            != (10, 1, 1, 10, 1) or cfg.device != "cuda" or cfg.env != env or cfg.sample_ratio != ratio
             or cfg.eval_only or cfg.debug_eval or cfg.use_wandb or not cfg.save_model
             or cfg.use_original or cfg.froce_attack or getattr(cfg, "load_model", "")
             or cfg.corruption_agent != "IQL" or not cfg.eval_attack or cfg.test_attack_mode != "nsaop"
@@ -206,7 +210,7 @@ def exercise(job, module, cfg):
     return dict(check_run(job), model_optimizer_steps=steps)
 
 
-def worker(job):
+def worker(job, configure=config_for):
     import torch
 
     if (not torch.cuda.is_available() or torch.cuda.device_count() != 1
@@ -220,7 +224,7 @@ def worker(job):
     path.parent.mkdir()
     with path.open("x", encoding="utf-8") as console, redirect_stdout(console), redirect_stderr(console):
         module = importlib.import_module("algos." + job["algorithm"])
-        cfg = config_for(job, module)
+        cfg = configure(job, module)
         torch.cuda.synchronize()
         torch.cuda.reset_peak_memory_stats()
         start = time.perf_counter()
@@ -254,24 +258,28 @@ def check_cache(report, condition, caches, reference):
     return reference
 
 
+def run_worker(context, job, configure=config_for):
+    label = job.get("prepare_attack", job["algorithm"])
+    print("Checking", label, flush=True)
+    process = context.Process(target=worker, args=(job, configure))
+    process.start()
+    try:
+        process.join(timeout=300)
+        if process.exitcode != 0:
+            raise RuntimeError(f"{label} failed or timed out")
+    finally:
+        if process.is_alive():
+            process.kill()
+            process.join()
+    return json.loads(Path(job["log"]).with_name("smoke.json").read_text(encoding="utf-8"))
+
+
 def run(batch, adversarial=False, action_reward=False):
     context = multiprocessing.get_context("spawn")
     caches, reference = {}, None
     for job in jobs(batch, adversarial, action_reward):
         condition = (job["corruption_mode"], job["corruption_tag"])
-        label = job.get("prepare_attack", job["algorithm"])
-        print("Checking", label, flush=True)
-        process = context.Process(target=worker, args=(job,))
-        process.start()
-        try:
-            process.join(timeout=300)
-            if process.exitcode != 0:
-                raise RuntimeError(f"{label} failed or timed out")
-        finally:
-            if process.is_alive():
-                process.kill()
-                process.join()
-        report = json.loads(Path(job["log"]).with_name("smoke.json").read_text(encoding="utf-8"))
+        report = run_worker(context, job)
         reference = check_cache(report, condition, caches, reference)
         print(json.dumps(report), flush=True)
 
