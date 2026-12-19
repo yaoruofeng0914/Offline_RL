@@ -913,3 +913,8 @@ conda run -n offline_rl python -B -c "import torch; print(torch.__version__, tor
 - `bash train.sh` 默认对 Clean 及六种污染条件均关闭训练期评估。保存原有策略或训练器格式，保留训练日志，使用 `checkpoints.jsonl` 校验轮次、文件名和 SHA-256。所有编号按原架构严格回读并检查策略参数是否有限。无训练期分数、选优及额外评估。短测脚本显式使用原有诊断模式。旧 UDT 入口兼容相同开关，仍不计入八个 baseline。
 - 研究端 Python 3.12.16、PyTorch 2.4.1+cpu、NumPy 1.26.4、Gym 0.23.1，预载 NumPy 的 multiarray 兼容模块，D4RL、W&B 使用导入替身。CPU 合成测试分批通过 23 项与 91 项，共 114 项。覆盖无训练回合、十份模型严格回读、零分数文件、非有限参数、记录缺失或错序、摘要错误、旧诊断，以及 Clean 训练后复用十份模型做独立评估。单组、三组、五组预览分别为 504、1,512、2,520 项，均为每项 10 份编号模型，训练期分数为 0。旧流程单组对照保留 6,930 条训练分数的预期。
 - 预览包含此前唯一完成的 BENCH-001，后续排除。保留原有运行记录，旧训练分数不计入 PBC。旧 DT 评估与批次采样共用 NumPy 随机流，评估开关可能影响后续采样，复现时需标记训练版本。未读取学校端数据或权重，未做真实 GPU 训练、PBC 测试或并行测速。未更改 TASKS.md 或启动其他任务。
+
+## 2026-12-20（UTC+8） · TRAIN-014-VERIFY · READY
+
+- 待用户在学校端触发[单卡验证](https://github.com/yaoruofeng0914/Offline_RL/tree/codex-sync/collab)，代码固定为 [train-014 cfa3ac7](https://github.com/yaoruofeng0914/Offline_RL/commit/cfa3ac7cf9ba7b4535800d5a226ef50e73638781)，含 CLEAN-001。原 BENCH-001 的[已验收记录](https://github.com/yaoruofeng0914/Offline_RL/blob/c4423d0bf0b2549bb0bbbf7538f31d399da2e18a/collab/TASKS.md)保持有效。
+- 研究端复核了预览、16 项配置解析和短日程预检。Hopper 10% 子集配置，8 个 Clean 与 8 个 Random-Obs，诊断种子对 (2, 13)。新入口预期保存 160 份模型且训练期分数为 0。旧 GPU 短测开启训练评估，本次不使用其入口。尚未执行学校端 CPU 复核或 GPU 测试，未启动正式训练或 PBC。

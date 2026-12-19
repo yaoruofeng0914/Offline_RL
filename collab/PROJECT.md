@@ -17,7 +17,7 @@
 新流程见 [TRAIN-014 cfa3ac7](https://github.com/yaoruofeng0914/Offline_RL/commit/cfa3ac7cf9ba7b4535800d5a226ef50e73638781) 和[训练说明](https://github.com/yaoruofeng0914/Offline_RL/blob/cfa3ac7cf9ba7b4535800d5a226ef50e73638781/docs/benchmark_training.md)。从 `clean-001` 建立 `train-014` 分支，尚未合入 `dev`。使用该版本的 `bash train.sh`，默认跳过训练期所有评估。`--training-eval` 只用于复现旧诊断。直接调用算法模块时旧默认值仍保留。
 
 - 学校端保留整个运行目录。`params.json` 记录配置，`progress.csv` 记录训练损失和累计更新数，`checkpoints.jsonl` 将轮次和文件名绑定到 SHA-256。DT、RDT、DeFog 存第 10–100 轮，BC、RBC、CQL、RIQL、UWMSG 存第 910–1000 轮，间隔均为 10 轮。正常训练没有 `training_scores.*`，不通过环境回报选择最佳模型。
-- [BENCH-001](TASKS.md) 是旧流程的已验收项，保留 10 份模型和原有 NSAOP 日志，20 条训练期分数不用于 PBC。后续同样逐编号重新评估。旧版 DT 的训练批次抽样和 NSAOP 评估都会消耗 NumPy 随机数，关闭评估可能改变之后的采样序列。汇总注明版本和训练期是否评估，不假定相同种子逐步复现。原记录不覆盖，任务不自动重跑。
+- [BENCH-001](https://github.com/yaoruofeng0914/Offline_RL/blob/c4423d0bf0b2549bb0bbbf7538f31d399da2e18a/collab/TASKS.md) 是旧流程的已验收项，保留 10 份模型和原有 NSAOP 日志，20 条训练期分数不用于 PBC。后续同样逐编号重新评估。旧版 DT 的训练批次抽样和 NSAOP 评估都会消耗 NumPy 随机数，关闭评估可能改变之后的采样序列。汇总注明版本和训练期是否评估，不假定相同种子逐步复现。原记录不覆盖，任务不自动重跑。
 - 后续 PBC 和对照测试按算法、环境、训练条件、训练与污染种子、评估条件与种子、编号、目标回报和文件摘要留存原始明细。现有独立评估器支持的 NSAOP Drift 与待开发的 PBC 分开记录。
 - [模型保存](https://github.com/yaoruofeng0914/Offline_RL/blob/cfa3ac7cf9ba7b4535800d5a226ef50e73638781/utils/score_history.py) · [训练完整性检查](https://github.com/yaoruofeng0914/Offline_RL/blob/cfa3ac7cf9ba7b4535800d5a226ef50e73638781/utils/training_integrity.py) · [现有独立评估](https://github.com/yaoruofeng0914/Offline_RL/blob/cfa3ac7cf9ba7b4535800d5a226ef50e73638781/utils/fixed_eval.py)
 
@@ -63,7 +63,7 @@
 
 - 所有训练条件均关闭训练期评估。训练后对同一套十个编号检查点分别测试观测、动作和奖励扰动，汇总时同一策略的重复无扰动对照只计一次。污染训练得到的策略也保留无扰动测试。后续各组均按相同测试条件、评估种子和目标回报配对比较。
 - Clean 沿用算法及环境默认设置。部分污染配置会随分量改变超参数，比较结果可能同时受训练数据和超参数影响。跨条件比较使用训练后的配对评估。
-- [CLEAN-001 f011d4c](https://github.com/yaoruofeng0914/Offline_RL/commit/f011d4c73821239789696774d294171e680967ce) 位于独立分支 `clean-001`，研究端 CPU 小测试通过，见[使用说明](https://github.com/yaoruofeng0914/Offline_RL/blob/f011d4c73821239789696774d294171e680967ce/docs/benchmark_training.md)。尚未合入 `dev`，待另行安排学校端复核。[BENCH-001](TASKS.md) 已使用 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c)，首项已验收，计入 DT 前三组的 162 项污染训练。连同 27 项 Clean，DT 前三组共 189 项，剩余 188 项。后续清单须排除已验收作业。
+- [CLEAN-001 f011d4c](https://github.com/yaoruofeng0914/Offline_RL/commit/f011d4c73821239789696774d294171e680967ce) 位于独立分支 `clean-001`，研究端 CPU 小测试通过，见[使用说明](https://github.com/yaoruofeng0914/Offline_RL/blob/f011d4c73821239789696774d294171e680967ce/docs/benchmark_training.md)。尚未合入 `dev`，待另行安排学校端复核。[BENCH-001](https://github.com/yaoruofeng0914/Offline_RL/blob/c4423d0bf0b2549bb0bbbf7538f31d399da2e18a/collab/TASKS.md) 已使用 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c)，首项已验收，计入 DT 前三组的 162 项污染训练。连同 27 项 Clean，DT 前三组共 189 项，剩余 188 项。后续清单须排除已验收作业。
 
 ### PBC 测试种子（已确认，待开发时实施）
 
@@ -78,7 +78,7 @@
 
 | 项目 | 进展 |
 | --- | --- |
-| 当前阶段 | 首个完整训练已验收并计入正式 benchmark。前三组已完成 1/1,512，五组计划已完成 1/2,520。无待执行任务 |
+| 当前阶段 | 首个完整训练已验收并计入正式 benchmark。前三组已完成 1/1,512，五组计划已完成 1/2,520。[TRAIN-014-VERIFY](TASKS.md) 已准备，等待用户在学校端触发 |
 | 最近代码 | [TRAIN-014 cfa3ac7](https://github.com/yaoruofeng0914/Offline_RL/commit/cfa3ac7cf9ba7b4535800d5a226ef50e73638781) · 新分支 `train-014` 继承 CLEAN-001，默认只存编号模型，研究端 CPU 合成测试通过，待学校端复核 |
 | BENCH-001 状态 | `VERIFIED` · 本次授权的 1/1 项已完成，学校端已停止。10 份编号检查点、20 条训练期分数、200 条逐回合明细已在学校端核验并保留，未选分 |
 | 最近完成 | [学校端回执 df250b8](https://github.com/yaoruofeng0914/Offline_RL/commit/df250b8e20ce5207fb65f254b36b49ffb786e57a) 与 [dev 7c38104](https://github.com/yaoruofeng0914/Offline_RL/commit/7c381049f803d6ba1edf22cd56fd1da35398967c) 及单项清单一致。100,000 次更新，命令耗时 587.547 秒，进程显存多次采样为 492 MiB，未测得连续峰值或 GPU 利用率 |
@@ -91,7 +91,7 @@
 | GPU 执行方式 | GPU-001 和 GPU-002 中默认环境看不到 NVIDIA 设备。GPU-003 经单次命令审批后，三个受检节点均可见，PyTorch 识别到一张 RTX 3090。后续需要 GPU 的命令按实际权限单独审批 |
 | 验证范围 | TRAIN-012 学校端已通过 106 项 CPU 回归和 16 项单卡短测。TRAIN-013 双方各自通过启动器 6/6、污染种子 2/2，五份预览清单一致。当时仅含六种污染条件，每对种子 432 项、4,320 个编号检查点、5,940 条训练期分数。详见[反馈日志](LOG.md) |
 | 存储约定 | 数据集、权重、缓存、原始日志、完整实验输出及其他大文件只保存在实验机。GitHub 仅同步获准的代码、小型配置、文档和脱敏摘要，详见[提交前检查](AGENTS.md) |
-| 下一步 | 在学校端复核包含 CLEAN-001 的 TRAIN-014 和模型回读。后续串行与并行比较使用同一套关闭评估的训练流程。未下发新任务 |
+| 下一步 | 仅做 [TRAIN-014-VERIFY](TASKS.md) 的 23 项 CPU 测试与 16 项单卡短测，验证 Clean 和 Random-Obs 保存流程。通过后再单独安排并行测速 |
 | 当前边界 | 禁止重复运行 BENCH-001 已验收组合。未启动其余种子、并行测试、独立评估、PBC 或后台队列。RDT 保持 TRAIN-010 实现，旧版 UDT 不进入八基线计划。最终选分待定 |
 
 ### 已验收的正式训练
@@ -148,3 +148,4 @@
 - 2026-12-20 用户将 [BENCH-001](TASKS.md) 缩为单种子试跑。沿用第一组 (0,1000)，原三组执行范围已撤回。若验收合格，直接计入正式计划，避免重复训练。
 - 2026-12-20 完成 BENCH-001 验收。[学校端回执 df250b8](https://github.com/yaoruofeng0914/Offline_RL/commit/df250b8e20ce5207fb65f254b36b49ffb786e57a) 确认 DT 在 Hopper 10% 子集上完成 Random-Obs (0,1000) 的完整训练。全部编号及分数保留，计入正式计划。未下发下一项。
 - 2026-12-20 [TRAIN-014 cfa3ac7](https://github.com/yaoruofeng0914/Offline_RL/commit/cfa3ac7cf9ba7b4535800d5a226ef50e73638781) 关闭训练期评估。保留编号模型，后续 PBC 逐一评分。未下发新任务。
+- 2026-12-20 准备 [TRAIN-014-VERIFY](TASKS.md)。只验证当前训练与模型保存流程，未触发学校端操作。
