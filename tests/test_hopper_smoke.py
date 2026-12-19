@@ -66,17 +66,17 @@ class HopperSmokeTest(unittest.TestCase):
         indices = np.flatnonzero(np.random.RandomState(13).random(64) < 0.3)
         data = {key: value.copy() for key, value in clean.items()}
         data["observations"][indices] += 0.1
-        smoke.validate_observations(clean, data, indices)
+        smoke.validate_corruption(clean, data, indices, "adversarial", "obs")
         with self.assertRaisesRegex(ValueError, "mask"):
-            smoke.validate_observations(clean, data, indices[::-1])
+            smoke.validate_corruption(clean, data, indices[::-1], "adversarial", "obs")
         for bad in (0, 1000, np.inf):
             data["observations"][indices] = obs[indices] + bad
             with self.assertRaises(ValueError):
-                smoke.validate_observations(clean, data, indices)
+                smoke.validate_corruption(clean, data, indices, "adversarial", "obs")
         data["observations"][indices] = obs[indices] + 0.1
         data["actions"][0] += 1
         with self.assertRaisesRegex(ValueError, "outside"):
-            smoke.validate_observations(clean, data, indices)
+            smoke.validate_corruption(clean, data, indices, "adversarial", "obs")
 
     def test_missing_critic_stops_before_cache(self):
         from algos import UDT
@@ -146,7 +146,64 @@ class HopperSmokeTest(unittest.TestCase):
     def test_nine_small_cpu_runs(self):
         self.run_learners(False)
 
+    def test_action_reward_preview(self):
+        out = io.StringIO()
+        with patch.object(smoke, "prepare") as prepare, patch.object(smoke, "run") as run, redirect_stdout(out):
+            smoke.main(["--action-reward"])
+        prepare.assert_not_called()
+        run.assert_not_called()
+        lines = out.getvalue().splitlines()
+        self.assertEqual(len(lines), 40)
+        cases = [("random", "act"), ("adversarial", "act"), ("random", "rew"), ("adversarial", "rew")]
+        for i, (mode, tag) in enumerate(cases):
+            cache, *learners = lines[10*i:10*i+10]
+            self.assertTrue(cache.startswith(f"{mode}-{tag}-cache "))
+            self.assertIn("steps: 1000 " if i == 1 else "steps: 0 ", cache)
+            self.assertEqual([line.split()[0] for line in learners], list(smoke.benchmark.ALGORITHMS))
+            for line in learners:
+                self.assertIn(f"--corruption_mode {mode} --corruption_tag {tag}", line)
+                self.assertIn("--seed 2 --corruption_seed 13", line)
+                self.assertIn("train010", line)
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            smoke.main(["--adversarial", "--action-reward"])
+
+    def test_cache_isolation_and_mask_alignment(self):
+        first = dict(key="a", cache="created", corrupted_rows=7, source="input", mask="indices")
+        caches = {}
+        reference = smoke.check_cache(first.copy(), ("random", "act"), caches, None)
+        for changes in ({}, dict(key="b", source="other"), dict(key="b", mask="different"), dict(key="b", mask="")):
+            with self.assertRaises(ValueError):
+                smoke.check_cache(dict(first, **changes), ("random", "rew"), caches, reference)
+        self.assertEqual(len(caches), 1)
+
+    def test_action_reward_value_guards(self):
+        rng = np.random.RandomState(13)
+        indices = np.flatnonzero(rng.random(64) < 0.3)
+        clean = dict(actions=np.arange(128, dtype=np.float32).reshape(64, 2),
+                     rewards=np.arange(64, dtype=np.float32))
+        clean["rewards"][indices[0]] = 0.
+        for mode, tag in smoke.ACTION_REWARD:
+            data = {k: v.copy() for k, v in clean.items()}
+            if tag == "act":
+                # In bounds but not the required random draw, or clearly over the adversarial bound.
+                data["actions"][indices] += 0.1 if mode == "random" else 1000.
+            elif mode == "random":
+                data["rewards"][indices] += rng.uniform(-30., 30., len(indices))
+            else:
+                data["rewards"][indices] *= -1.
+                changed = smoke.validate_corruption(clean, data, indices, mode, tag)
+                self.assertEqual(changed, len(indices) - 1)
+                data["rewards"][indices[-1]] += 1.
+            with self.subTest(mode=mode, tag=tag), self.assertRaises(ValueError):
+                smoke.validate_corruption(clean, data, indices, mode, tag)
+
     def test_iql_and_nine_cache_hits(self):
+        self.with_critic(False)
+
+    def test_action_reward_36_cpu_runs(self):
+        self.with_critic(True)
+
+    def with_critic(self, action_reward):
         from algos import DT, IQL
         from utils import attack
 
@@ -159,18 +216,20 @@ class HopperSmokeTest(unittest.TestCase):
             # The sequence loaders import the same attack module under a second name.
             with patch.dict(attack.MODEL_PATH, IQL=tmp), patch.dict(sys.modules["attack"].MODEL_PATH, IQL=tmp), \
                     patch.object(DT, "Evaluation_Attacker", side_effect=AssertionError("Unused actor under NSAOP")):
-                self.run_learners(True)
+                self.run_learners(not action_reward, action_reward)
 
     @patch.dict(os.environ, LOG_FORMAT="log,csv")
-    def run_learners(self, adversarial):
+    def run_learners(self, adversarial, action_reward=False):
         with tempfile.TemporaryDirectory() as temp, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             root = Path(temp)
             source = subset(root)
             before = source.read_bytes()
             batch = smoke.prepare(root, root / "results")
             self.assertTrue((batch / "input" / smoke.SUBSET).samefile(source))
-            reports = []
-            for job in smoke.jobs(batch, adversarial):
+            reports, caches = [], {}
+            reference = None
+            for job in smoke.jobs(batch, adversarial, action_reward):
+                condition = (job["corruption_mode"], job["corruption_tag"])
                 module = smoke.importlib.import_module("algos." + job["algorithm"])
                 cfg = smoke.config_for(job, module)
                 self.assertEqual((cfg.update_steps, cfg.device, cfg.eval_attack, cfg.test_attack_mode),
@@ -181,19 +240,26 @@ class HopperSmokeTest(unittest.TestCase):
                 cfg.num_heads = cfg.num_layers = 1
                 cfg.hidden_dim, cfg.n_hidden = 16, 2
                 if job.get("prepare_attack"):
-                    attack = smoke.prepare_attack(cfg)
-                    self.assertEqual((attack["cache"], attack["attack_steps"]), ("created", 1000))
-                    continue
-                with patch.object(module.gym, "make", side_effect=lambda name: TinyEnv()), \
-                        patch.object(module.d4rl, "qlearning_dataset", transitions, create=True):
-                    reports.append(smoke.exercise(job, module, cfg))
-            self.assertEqual([r["cache"] for r in reports], ["hit"] * 9 if adversarial else ["created"] + ["hit"] * 8)
-            if adversarial:
-                self.assertEqual(attack["key"], reports[0]["key"])
-                self.assertEqual(attack["corrupted_rows"], reports[0]["corrupted_rows"])
-                self.assertEqual([r["model_optimizer_steps"] for r in reports], [10] * 6 + [30] * 3)
-            self.assertEqual(len({(r["key"], r["corrupted_rows"]) for r in reports}), 1)
-            self.assertEqual(sum(r["scores"] for r in reports), 130)
+                    report = smoke.prepare_attack(cfg)
+                    use_iql = condition in (("adversarial", "obs"), ("adversarial", "act"))
+                    self.assertEqual(report["attack_steps"], 1000 if use_iql else 0)
+                    self.assertEqual(report["critic_loads"], int(use_iql))
+                    self.assertEqual(report["corrupted_rows"], 53)
+                else:
+                    with patch.object(module.gym, "make", side_effect=lambda name: TinyEnv()), \
+                            patch.object(module.d4rl, "qlearning_dataset", transitions, create=True):
+                        report = smoke.exercise(job, module, cfg)
+                    reports.append(report)
+                reference = smoke.check_cache(report, condition, caches, reference)
+                self.assertFalse({"key", "source", "mask"}.intersection(report))
+            cases = 4 if action_reward else 1
+            self.assertEqual(len(caches), cases)
+            self.assertEqual(len(list(batch.rglob("*.npz"))), cases)
+            expected = ["hit"] * 9 if action_reward or adversarial else ["created"] + ["hit"] * 8
+            self.assertEqual([r["cache"] for r in reports], expected * cases)
+            self.assertEqual([r["model_optimizer_steps"] for r in reports], ([10] * 6 + [30] * 3) * cases)
+            self.assertEqual(sum(r["scores"] for r in reports), 130 * cases)
+            self.assertEqual(sum(r["checkpoints"] for r in reports), 90 * cases)
             self.assertEqual(source.read_bytes(), before)
             self.assertFalse((root / "log_attack_data").exists())
             progress = Path(smoke.benchmark.check_output(job)) / "progress.csv"
